@@ -6,7 +6,7 @@ export interface RefundRouteDeps {
 }
 
 export function registerRefundRoutes(router: Router, deps: RefundRouteDeps): void {
-  // TODO(workshop): register POST /api/orders/:orderId/refund (see docs/architecture/api.md).
+  // TODO(workshop): register POST /api/orders/:orderId/refund (contract: /standards/architecture/api.md in OpenLore).
   void router;
   void deps;
 }

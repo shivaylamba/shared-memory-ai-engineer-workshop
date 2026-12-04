@@ -22,15 +22,16 @@ export function loadDotEnv(): void {
   }
 }
 
-export const PARTICIPATION_PATHS = ['antigravity', 'harness', 'external', 'replay'] as const;
+/** opencode (primary in Sydney) · harness (workshop agent, any key) · external (Claude Code, Codex, Antigravity, …) · replay. */
+export const PARTICIPATION_PATHS = ['opencode', 'harness', 'external', 'replay'] as const;
 export type ParticipationPath = (typeof PARTICIPATION_PATHS)[number];
 
-export const EXTERNAL_AGENTS = ['antigravity', 'claude-code', 'codex', 'generic'] as const;
+export const EXTERNAL_AGENTS = ['opencode', 'claude-code', 'codex', 'antigravity', 'generic'] as const;
 export type ExternalAgent = (typeof EXTERNAL_AGENTS)[number];
 
 export interface WorkshopConfig {
   path: ParticipationPath;
-  /** For the external path: which agent the participant uses. Antigravity implies 'antigravity'. */
+  /** For the external path: which agent the participant uses. The opencode path implies 'opencode'. */
   agent?: ExternalAgent;
   createdAt?: string;
 }
@@ -38,7 +39,7 @@ export interface WorkshopConfig {
 /** Participation path chosen in `npm run setup` (WORKSHOP_MODE overrides it). */
 export function readWorkshopConfig(): WorkshopConfig {
   loadDotEnv();
-  let config: WorkshopConfig = { path: 'harness' };
+  let config: WorkshopConfig = { path: 'opencode' };
   if (existsSync(WORKSHOP_CONFIG)) {
     try {
       config = { ...config, ...(JSON.parse(readFileSync(WORKSHOP_CONFIG, 'utf8')) as WorkshopConfig) };
@@ -48,6 +49,9 @@ export function readWorkshopConfig(): WorkshopConfig {
   }
   const override = process.env.WORKSHOP_MODE?.trim();
   if (override && (PARTICIPATION_PATHS as readonly string[]).includes(override)) config.path = override as ParticipationPath;
-  if (config.path === 'antigravity') config.agent = 'antigravity';
+  // Configs written by the Gemini Day edition used an 'antigravity' path.
+  if ((config.path as string) === 'antigravity') config = { ...config, path: 'external', agent: 'antigravity' };
+  if (!(PARTICIPATION_PATHS as readonly string[]).includes(config.path)) config.path = 'opencode';
+  if (config.path === 'opencode') config.agent = 'opencode';
   return config;
 }

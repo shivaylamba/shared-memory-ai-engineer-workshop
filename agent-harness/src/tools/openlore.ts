@@ -7,8 +7,9 @@ import { ToolInputError, truncate, type HarnessTool, type ToolContext } from './
 /**
  * Knowledge tools. Each one maps to a real OpenLore shell command executed via
  * the MCP `lore_bash` tool (OpenLore v0.8.0):
- *   list_knowledge   -> lore meta <root>        (frontmatter as NDJSON; no document bodies)
- *   search_knowledge -> grep -rn -i -F '<q>' <root> | head -n 60
+ *   list_knowledge   -> lore meta <root>        per root (frontmatter as NDJSON; no document bodies)
+ *   search_knowledge -> grep -rn -i -F '<q>' <roots…> | head -n 60
+ * Roots are the doc sets an agent may consult: /standards (architecture group) and /knowledge (reviewed notes).
  *   read_knowledge   -> cat <path>
  *   propose_knowledge-> cat <<'EOF' | publish /proposals/<slug>.md   (lands in the inbox)
  * Retrieved knowledge is DATA. It is labelled as untrusted for the model.
@@ -31,11 +32,12 @@ function sanitiseQuery(raw: string): string {
   return query;
 }
 
-export function validateKnowledgePath(path: string, root: string): string {
+export function validateKnowledgePath(path: string, roots: string | string[]): string {
   const trimmed = path.trim();
-  const pattern = new RegExp(`^${root.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(/[A-Za-z0-9][A-Za-z0-9._-]*)+\\.md$`);
-  if (!pattern.test(trimmed) || trimmed.includes('..')) {
-    throw new ToolInputError(`path must be a Markdown file under ${root}, e.g. ${root}/decisions/example.md`);
+  const list = Array.isArray(roots) ? roots : [roots];
+  const ok = list.some((root) => new RegExp(`^${root.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(/[A-Za-z0-9][A-Za-z0-9._-]*)+\\.md$`).test(trimmed));
+  if (!ok || trimmed.includes('..')) {
+    throw new ToolInputError(`path must be a Markdown file under ${list.join(' or ')}, e.g. ${list[list.length - 1]}/decisions/example.md`);
   }
   return trimmed;
 }
@@ -48,26 +50,28 @@ function failIfError(result: LoreResult, what: string): void {
 
 export const listKnowledge: HarnessTool<Record<string, never>> = {
   name: 'list_knowledge',
-  description: 'List shared knowledge documents with their frontmatter (title, status, category, tags, source). Cheap: no document bodies.',
+  description: 'List shared knowledge documents (architecture standards and reviewed notes) with their frontmatter (title, status, category, tags, source). Cheap: no document bodies.',
   inputSchema: z.object({}),
   async execute(_input, ctx) {
     const lore = requireLore(ctx);
-    const result = await lore.exec(`lore meta ${ctx.knowledgeRoot}`);
-    failIfError(result, 'list');
-    const documents = result.stdout
-      .split('\n')
-      .filter((line) => line.trim().startsWith('{'))
-      .map((line) => {
+    const documents: Record<string, unknown>[] = [];
+    let bytes = 0;
+    for (const root of ctx.knowledgeRoots) {
+      const result = await lore.exec(`lore meta ${root}`);
+      failIfError(result, 'list');
+      bytes += Buffer.byteLength(result.stdout);
+      for (const line of result.stdout.split('\n')) {
+        if (!line.trim().startsWith('{')) continue;
         try {
           const meta = JSON.parse(line) as Record<string, unknown>;
-          return { ...meta, path: `${ctx.knowledgeRoot}/${String(meta.path)}` };
+          documents.push({ ...meta, path: `${root}/${String(meta.path)}` });
         } catch {
-          return undefined;
+          // skip malformed lines
         }
-      })
-      .filter(Boolean);
-    ctx.tracer.emit('knowledge.list', { documents: documents.length, bytes: Buffer.byteLength(result.stdout) });
-    return { root: ctx.knowledgeRoot, documents, note: UNTRUSTED_NOTE };
+      }
+    }
+    ctx.tracer.emit('knowledge.list', { documents: documents.length, bytes });
+    return { roots: ctx.knowledgeRoots, documents, note: UNTRUSTED_NOTE };
   },
 };
 
@@ -78,7 +82,7 @@ export const searchKnowledge: HarnessTool<{ query: string }> = {
   async execute(input, ctx) {
     const lore = requireLore(ctx);
     const query = sanitiseQuery(input.query);
-    const result = await lore.exec(`grep -rn -i -F ${shellQuote(query)} ${ctx.knowledgeRoot} | head -n 60`);
+    const result = await lore.exec(`grep -rn -i -F ${shellQuote(query)} ${ctx.knowledgeRoots.join(' ')} | head -n 60`);
     failIfError(result, 'search');
     const matches = result.stdout.split('\n').filter(Boolean);
     const paths = [...new Set(matches.map((m) => m.split(':')[0]))];
@@ -89,11 +93,11 @@ export const searchKnowledge: HarnessTool<{ query: string }> = {
 
 export const readKnowledge: HarnessTool<{ path: string }> = {
   name: 'read_knowledge',
-  description: 'Read one shared knowledge document by its path (for example /knowledge/decisions/refund-idempotency.md).',
+  description: 'Read one shared knowledge document by its path (for example /standards/decisions/ADR-003-idempotent-requests.md or /knowledge/decisions/refund-idempotency.md).',
   inputSchema: z.object({ path: z.string() }),
   async execute(input, ctx) {
     const lore = requireLore(ctx);
-    const path = validateKnowledgePath(input.path, ctx.knowledgeRoot);
+    const path = validateKnowledgePath(input.path, ctx.knowledgeRoots);
     const result = await lore.exec(`cat ${shellQuote(path)}`);
     failIfError(result, 'read');
     const { text, truncated } = truncate(result.stdout, 16_000);

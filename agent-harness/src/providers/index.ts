@@ -1,6 +1,7 @@
 import type { LanguageModel } from 'ai';
 import { anthropic } from './anthropic.ts';
 import { google } from './google.ts';
+import { nebius } from './nebius.ts';
 import { ollama } from './ollama.ts';
 import { openaiCompatible } from './openai-compatible.ts';
 import { openai } from './openai.ts';
@@ -8,9 +9,13 @@ import { openrouter } from './openrouter.ts';
 import { firstSet, PROVIDER_IDS, type ProviderDefinition, type ProviderId } from './types.ts';
 
 export { PROVIDER_IDS } from './types.ts';
+
+/** The workshop's primary path: open-weight models on Nebius Token Factory. */
+export const DEFAULT_PROVIDER: ProviderId = 'nebius';
 export type { ProviderDefinition, ProviderId } from './types.ts';
 
 export const PROVIDERS: Record<ProviderId, ProviderDefinition> = {
+  nebius,
   google,
   openai,
   anthropic,
@@ -35,10 +40,10 @@ export function isProviderId(value: string): value is ProviderId {
 
 /**
  * Reads MODEL_PROVIDER / MODEL_ID. Only the selected provider's credentials are
- * inspected; a Gemini key is never required when another provider is chosen.
+ * inspected; no other provider's key is ever required.
  */
 export function resolveModelConfig(env: Record<string, string | undefined>): { config?: ResolvedModelConfig; problems: ProviderProblem[] } {
-  const providerName = (env.MODEL_PROVIDER?.trim() || 'google').toLowerCase();
+  const providerName = (env.MODEL_PROVIDER?.trim() || DEFAULT_PROVIDER).toLowerCase();
   if (!isProviderId(providerName)) {
     return { problems: [{ kind: 'unknown-provider', message: `MODEL_PROVIDER="${providerName}" is not one of: ${PROVIDER_IDS.join(', ')}` }] };
   }

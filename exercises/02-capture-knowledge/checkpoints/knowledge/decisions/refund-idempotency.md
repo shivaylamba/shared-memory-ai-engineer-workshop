@@ -2,7 +2,7 @@
 title: Refund idempotency
 status: current
 category: decisions
-source: [docs/decisions/ADR-003-idempotent-requests.md, src/utils/idempotency.ts, src/payments/payment-service.ts]
+source: [/standards/decisions/ADR-003-idempotent-requests.md, src/utils/idempotency.ts, src/payments/payment-service.ts]
 verified_at: 2026-11-27
 tags: [payments, refunds, idempotency, retries]
 contributed_by: workshop-checkpoint
@@ -26,6 +26,6 @@ Clients retry after timeouts. Without idempotency a retry could refund twice.
 - `PaymentService.pay` shows the complete pattern.
 
 ## Source
-- `docs/decisions/ADR-003-idempotent-requests.md`
+- `/standards/decisions/ADR-003-idempotent-requests.md`
 - `src/utils/idempotency.ts`
 - `src/payments/payment-service.ts`

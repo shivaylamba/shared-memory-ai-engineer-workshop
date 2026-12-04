@@ -1,4 +1,5 @@
-import { CATEGORIES, parseNote, validateNote, type NoteIssue } from '../../agent-harness/src/knowledge-format.ts';
+import { asList, CATEGORIES, parseNote, validateNote, type NoteIssue } from '../../agent-harness/src/knowledge-format.ts';
+import { setFrontmatter, sourceFingerprint, writeLoreFile } from './lifecycle.ts';
 import { shellQuote, type OpenLoreClient } from '../../agent-harness/src/openlore-client.ts';
 import { CORE_APP } from './paths.ts';
 
@@ -136,10 +137,13 @@ export async function approveProposal(lore: OpenLoreClient, p: Proposal, options
   if (exists) await run(lore, `rm ${shellQuote(p.target)}`);
   await run(lore, `mv ${shellQuote(p.path)} ${shellQuote(p.target)}`);
   const today = new Date().toISOString().slice(0, 10);
-  // `lore meta set` takes one key=value per call.
-  for (const entry of [`proposed_by=${p.proposedBy.replace(/'/g, '')}`, 'reviewed_by=maintainer', `reviewed_at=${today}`]) {
-    await run(lore, `lore meta set ${shellQuote(p.target)} ${shellQuote(entry)}`);
-  }
+  // Fingerprint of the sources at review time: `npm run lore:drift` reports notes whose sources changed since.
+  const sha = await sourceFingerprint(lore, asList(parseNote(p.content)?.frontmatter.source));
+  // Record the review in the note itself, in one write (`lore meta set` would take one write per field).
+  const review: Record<string, string> = { proposed_by: p.proposedBy.replace(/['"\n]/g, ''), reviewed_by: 'maintainer', reviewed_at: today, ...(sha ? { source_sha: sha } : {}) };
+  const moved = await lore.exec(`cat ${shellQuote(p.target)}`);
+  if (moved.exitCode !== 0) throw new Error(`Could not read ${p.target} after the move`);
+  await writeLoreFile(lore, p.target, setFrontmatter(moved.stdout, review));
   return { promoted: true, target: p.target, replaced: exists };
 }
 
@@ -147,9 +151,53 @@ export async function rejectProposal(lore: OpenLoreClient, p: Proposal): Promise
   await run(lore, `rm ${shellQuote(p.path)}`);
 }
 
+/** Frontmatter fields the review step itself writes; they are not part of what an agent proposes. */
+export const REVIEW_FIELDS = ['proposed_by', 'reviewed_by', 'reviewed_at', 'source_sha'];
+
+function withoutReviewFields(markdown: string): string[] {
+  const lines = markdown.replace(/\r\n/g, '\n').replace(/\n+$/, '').split('\n');
+  const end = lines[0] === '---' ? lines.indexOf('---', 1) : -1;
+  return lines.filter((line, i) => !(i > 0 && i < end && REVIEW_FIELDS.some((f) => line.startsWith(`${f}:`))));
+}
+
+/** A unified diff of two texts (line LCS), with `context` unchanged lines around each change. */
+export function unifiedDiff(a: string[], b: string[], labels: [string, string], context = 2): string {
+  const n = a.length;
+  const m = b.length;
+  const lcs: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) lcs[i]![j] = a[i] === b[j] ? lcs[i + 1]![j + 1]! + 1 : Math.max(lcs[i + 1]![j]!, lcs[i]![j + 1]!);
+  const ops: { op: ' ' | '-' | '+'; line: string; ai: number; bi: number }[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < n || j < m) {
+    if (i < n && j < m && a[i] === b[j]) ops.push({ op: ' ', line: a[i]!, ai: i++, bi: j++ });
+    else if (i < n && (j >= m || lcs[i + 1]![j]! >= lcs[i]![j + 1]!)) ops.push({ op: '-', line: a[i]!, ai: i++, bi: j });
+    else ops.push({ op: '+', line: b[j]!, ai: i, bi: j++ });
+  }
+  const changed = ops.map((o, k) => (o.op !== ' ' ? k : -1)).filter((k) => k >= 0);
+  if (changed.length === 0) return '';
+  const out = [`--- ${labels[0]}`, `+++ ${labels[1]}`];
+  let k = 0;
+  while (k < changed.length) {
+    const start = Math.max(0, changed[k]! - context);
+    let stop = Math.min(ops.length - 1, changed[k]! + context);
+    while (k + 1 < changed.length && changed[k + 1]! - context <= stop + 1) stop = Math.min(ops.length - 1, changed[++k]! + context);
+    k++;
+    const hunk = ops.slice(start, stop + 1);
+    const aCount = hunk.filter((o) => o.op !== '+').length;
+    const bCount = hunk.filter((o) => o.op !== '-').length;
+    out.push(`@@ -${hunk[0]!.ai + 1},${aCount} +${hunk[0]!.bi + 1},${bCount} @@`);
+    for (const o of hunk) out.push(`${o.op}${o.line}`);
+  }
+  return out.join('\n');
+}
+
+/** What an update proposal changes in the approved note (review-managed fields left out). */
 export async function diffAgainstTarget(lore: OpenLoreClient, p: Proposal): Promise<string> {
   if (!p.targetExists) return '';
-  return (await lore.exec(`diff -u ${shellQuote(p.target)} ${shellQuote(p.path)}`)).stdout;
+  const current = await lore.exec(`cat ${shellQuote(p.target)}`);
+  if (current.exitCode !== 0) return '';
+  return unifiedDiff(withoutReviewFields(current.stdout), withoutReviewFields(p.content), [p.target, p.path]) || '(no changes besides review metadata)';
 }
 
 export function titleOf(content: string): string | undefined {

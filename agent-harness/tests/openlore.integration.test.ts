@@ -44,7 +44,7 @@ const VALID_NOTE = `---
 title: Refund idempotency
 status: current
 category: decisions
-source: [src/utils/idempotency.ts, docs/decisions/ADR-003-idempotent-requests.md]
+source: [src/utils/idempotency.ts, /standards/decisions/ADR-003-idempotent-requests.md]
 verified_at: 2026-11-27
 tags: [refunds, idempotency]
 ---

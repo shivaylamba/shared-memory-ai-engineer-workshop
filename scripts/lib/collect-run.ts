@@ -1,4 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
+import type { TraceEventLike } from '../../evaluation/metrics.ts';
+import { exportOpenCodeSession, findOpenCodeSession, opencodeVersion, traceFromOpenCode, type ConvertedSession } from './opencode.ts';
 import { join } from 'node:path';
 import { HARNESS_VERSION } from '../../agent-harness/src/run.ts';
 import { instructionsFor, sha256, taskPrompt } from '../../agent-harness/src/prompts.ts';
@@ -26,6 +28,10 @@ export interface CollectOptions {
   model?: string;
   provider?: string;
   notes?: string;
+  /** Run label, e.g. "stale-memory" for the Exercise 04 stale-knowledge run. */
+  label?: string;
+  /** OpenCode session to collect (default: the newest session started in the workspace). */
+  sessionId?: string;
 }
 
 export interface CollectOutcome {
@@ -49,35 +55,71 @@ export async function collectExternalRun(options: CollectOptions): Promise<Colle
 
   const config = readWorkshopConfig();
   const agent = (options.agent ?? marker!.agent ?? config.agent ?? 'generic') as ExternalAgent;
-  const modelId = options.model?.trim() || null;
-  const provider = options.provider?.trim() || null;
+  let modelId = options.model?.trim() || null;
+  let provider = options.provider?.trim() || null;
+  const instructions = instructionsFor(condition, 'external');
+  const prompt = `${instructions}\n\n${taskPrompt(condition)}`;
 
-  const runId = newRunId(exercise, condition, agent);
+  // OpenCode keeps a full session record, so its runs are measured instead of "unavailable".
+  let session: ConvertedSession | undefined;
+  let sessionNote: string | undefined;
+  let agentVersion: string | undefined;
+  if (agent === 'opencode') {
+    const found = options.sessionId ? { id: options.sessionId } : findOpenCodeSession(workspace, new Date(marker!.preparedAt));
+    if (!found) sessionNote = `No OpenCode session found for ${workspace} since ${marker!.preparedAt}; metrics unavailable.`;
+    else {
+      session = traceFromOpenCode(exportOpenCodeSession(found.id, workspace), workspace);
+      agentVersion = opencodeVersion();
+      modelId = modelId ?? session.model ?? null;
+      provider = provider ?? session.provider ?? null;
+    }
+  }
+  // A session is controlled when the workshop prompt was its only message: same prompt, model and
+  // OpenCode version on both sides of a comparison, nothing typed in between.
+  // OpenCode may store a command-line message wrapped in quotes, so compare normalised text.
+  const unquote = (t: string) => {
+    const s = t.trim();
+    if (!/^"[\s\S]*"$/.test(s)) return s;
+    try {
+      return JSON.parse(s) as string;
+    } catch {
+      return s.slice(1, -1).replace(/\\"/g, '"');
+    }
+  };
+  const norm = (t: string) => unquote(t).replace(/\s+/g, ' ').trim();
+  const singlePrompt = Boolean(session && session.userMessages.length === 1 && norm(session.userMessages[0]!) === norm(prompt));
+
+  const runId = newRunId(exercise, options.label ?? condition, agent);
   const runDir = ensureDir(join(RUNS_DIR, runId));
   const snapshotHash = marker!.snapshotHash;
   const notes: string[] = [`Collected from ${workspace}; prepared ${marker!.preparedAt}.`];
   if (options.notes) notes.push(options.notes);
+  if (sessionNote) notes.push(sessionNote);
+  if (session && !singlePrompt) notes.push(`OpenCode session had ${session.userMessages.length} user message(s), not exactly the workshop prompt: not controlled.`);
 
   const metadata: RunMetadata = {
     schemaVersion: SCHEMA_VERSION,
     runId,
     exercise,
     condition,
+    ...(options.label ? { label: options.label } : {}),
     interface: 'external',
     origin: 'live',
-    controlled: false,
-    agent: { name: agent },
-    model: { provider, id: modelId, reportedBy: modelId ? 'participant' : 'unknown' },
+    controlled: singlePrompt,
+    agent: { name: agent, ...(agentVersion ? { version: agentVersion } : {}) },
+    model: { provider, id: modelId, reportedBy: session?.model ? 'agent' : modelId ? 'participant' : 'unknown' },
     openlore: marker!.openlore,
     snapshot: { source: 'core-app', hash: snapshotHash },
-    prompt: { taskSha256: sha256(taskPrompt(condition)), instructionsSha256: sha256(instructionsFor(condition, 'external')) },
+    prompt: { taskSha256: sha256(taskPrompt(condition)), instructionsSha256: sha256(instructions) },
     budgets: null,
     generation: null,
-    isolation: 'external agent: workspace outside the repository; not sandboxed or budgeted by the workshop',
+    isolation: agent === 'opencode'
+      ? 'OpenCode in a workspace outside the repository; workspace opencode.json allows edits and shell, denies web access; not sandboxed or budgeted by the workshop'
+      : 'external agent: workspace outside the repository; not sandboxed or budgeted by the workshop',
     workspace,
-    harnessVersion: HARNESS_VERSION,
-    startedAt: marker!.preparedAt,
-    finishedAt: new Date().toISOString(),
+    harnessVersion: agent === 'opencode' && agentVersion ? `opencode ${agentVersion}` : HARNESS_VERSION,
+    startedAt: session?.startedAt ? new Date(session.startedAt).toISOString() : marker!.preparedAt,
+    finishedAt: session?.finishedAt ? new Date(session.finishedAt).toISOString() : new Date().toISOString(),
     host: { platform: `${process.platform}-${process.arch}`, node: process.version },
     notes,
   };
@@ -132,19 +174,24 @@ export async function collectExternalRun(options: CollectOptions): Promise<Colle
     }
   }
 
+  const events: TraceEventLike[] = session?.events ?? [];
+  if (events.length > 0) writeFileSync(join(runDir, 'events.jsonl'), events.map((e) => JSON.stringify(e)).join('\n') + '\n');
   const result = await finalizeRun({
     runDir,
     metadata,
     workspaceDir: workspace,
     pristineDir: CORE_APP,
     scratchDir: join(SCRATCH_DIR, runId),
-    events: [],
+    events,
+    finalText: session?.finalText,
     status: 'collected',
     metricsUnavailableReason: 'external agent: token usage, tool calls and file reads are not observable by the workshop',
     knowledge,
   });
-  // Merge server-side knowledge metrics (measured by OpenLore, not estimated).
+  // Merge server-side knowledge metrics (measured by OpenLore, not estimated). A traced OpenCode
+  // session already counts its own knowledge calls; the server log is used only when there is no trace.
   for (const [key, value] of Object.entries(metricsPatch)) {
+    if (events.length > 0 && key !== 'proposalsPublished') continue;
     (result.metrics.values as Record<string, number | null>)[key] = value;
     delete (result.metrics.unavailable as Record<string, string>)[key];
   }

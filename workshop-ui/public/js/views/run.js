@@ -2,6 +2,7 @@ import { append, replace, clear, copyBlock, h, status, toast } from '../dom.js';
 import { bytes, num, originClass, originLabel, when } from '../format.js';
 
 const AGENTS = [
+  ['opencode', 'OpenCode (open-weight model on Nebius)'],
   ['antigravity', 'Google Antigravity'],
   ['claude-code', 'Claude Code'],
   ['codex', 'Codex'],
@@ -234,7 +235,7 @@ export function renderRun(root, ctx, exerciseId) {
   const harnessReady = !isStatic && st.provider.problems.length === 0;
   const needsLore = exercise.condition !== 'baseline';
   const loreReady = st.openlore.running;
-  const preferExternal = ['antigravity', 'external'].includes(st.workshop.path);
+  const preferExternal = ['opencode', 'external'].includes(st.workshop.path);
 
   const counters = h('dl', { class: 'counters', 'aria-live': 'polite' });
   const tapeList = h('ol', { class: 'tape', 'aria-label': 'Trace of the agent session' });
@@ -267,7 +268,7 @@ export function renderRun(root, ctx, exerciseId) {
     {
       value: 'external',
       title: 'Your own agent',
-      detail: isStatic ? 'Needs the live dashboard (npm run ui).' : 'Antigravity, Claude Code, Codex or another MCP agent works in a clean folder.',
+      detail: isStatic ? 'Needs the live dashboard (npm run ui).' : 'OpenCode, Claude Code, Codex or another MCP agent works in a clean folder.',
       disabled: isStatic,
     },
   ];
@@ -353,7 +354,7 @@ export function renderRun(root, ctx, exerciseId) {
     } else if (mode === 'replay') {
       append(action, h('button', { class: 'button', type: 'button', disabled: running || !hasRecording, onclick: () => start('replay') }, running ? 'Replay running' : 'Play the recording'), promptDetails());
     } else {
-      const select = h('select', { id: 'agent-select' }, AGENTS.map(([value, label]) => h('option', { value, selected: value === (st.workshop.agent || 'antigravity') }, label)));
+      const select = h('select', { id: 'agent-select' }, AGENTS.map(([value, label]) => h('option', { value, selected: value === (st.workshop.agent || 'opencode') }, label)));
       const prepareButton = h('button', { class: 'button', type: 'button' }, 'Prepare a clean workspace');
       const output = h('div', { class: 'stack' });
       prepareButton.addEventListener('click', async () => {
@@ -372,7 +373,7 @@ export function renderRun(root, ctx, exerciseId) {
   }
 
   function externalInstructions(p) {
-    const modelInput = h('input', { id: 'model-input', placeholder: 'For example Gemini 3.5 Flash', autocomplete: 'off' });
+    const modelInput = h('input', { id: 'model-input', placeholder: 'For example Claude Sonnet 5.5', autocomplete: 'off' });
     const collectButton = h('button', { class: 'button', type: 'button' }, exercise.condition === 'capture' ? 'Record which notes it proposed' : 'Grade and save the result');
     collectButton.addEventListener('click', async () => {
       collectButton.disabled = true;
@@ -399,7 +400,9 @@ export function renderRun(root, ctx, exerciseId) {
       h('h3', {}, 'Paste this prompt'),
       copyBlock(p.prompt),
       h('h3', {}, 'When your agent has finished'),
-      h('div', { class: 'field' }, h('label', { for: 'model-input' }, 'Model you used (optional)'), modelInput),
+      p.agent === 'opencode'
+        ? h('p', { class: 'small muted' }, 'The model, tokens and tool calls are read from the OpenCode session.')
+        : h('div', { class: 'field' }, h('label', { for: 'model-input' }, 'Model you used (optional)'), modelInput),
       collectButton,
     );
   }

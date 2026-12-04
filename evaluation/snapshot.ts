@@ -3,7 +3,7 @@ import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rm
 import { dirname, join, relative, sep } from 'node:path';
 
 /** Directories and files never treated as part of an application snapshot. */
-const EXCLUDED = new Set(['node_modules', '.git', '.agents', '.codex', '.claude', '.mcp.json', '.workshop-run.json', '.DS_Store', 'AGENTS.md', 'CLAUDE.md']);
+const EXCLUDED = new Set(['node_modules', '.git', '.agents', '.codex', '.claude', '.mcp.json', 'opencode.json', '.opencode', '.workshop-run.json', '.DS_Store', 'AGENTS.md', 'CLAUDE.md']);
 
 export interface SnapshotFile {
   path: string; // POSIX-style relative path

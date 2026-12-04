@@ -2,7 +2,7 @@
 title: Money is integer paise
 status: current
 category: decisions
-source: [docs/decisions/ADR-001-integer-paise.md, src/utils/money.ts]
+source: [/standards/decisions/ADR-001-integer-paise.md, src/utils/money.ts]
 verified_at: 2026-11-27
 tags: [money, paise, validation, payments, refunds]
 contributed_by: workshop-checkpoint
@@ -23,5 +23,5 @@ Floating-point rupees produced off-by-one-paisa errors in partial refunds and se
 - Example: `{ "amount": 15000 }` means ₹150.00.
 
 ## Source
-- `docs/decisions/ADR-001-integer-paise.md`
+- `/standards/decisions/ADR-001-integer-paise.md`
 - `src/utils/money.ts`

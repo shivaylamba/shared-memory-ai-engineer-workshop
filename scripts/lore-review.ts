@@ -11,6 +11,7 @@ import { ask, c, closePrompts, command, fail, heading, interactive, parseArgs } 
  *
  *   npm run lore:review                      interactive
  *   npm run lore:review -- --list
+ *   npm run lore:review -- --show <slug|all>   print a proposal (an update is shown as a diff)
  *   npm run lore:review -- --approve <slug|all> [--force]
  *   npm run lore:review -- --reject <slug>
  * The dashboard (npm run ui) offers the same review in the browser.
@@ -20,7 +21,7 @@ if (!serverRunning()) fail('OpenLore is not running.', 'Start it with `npm run l
 
 const lore = maintainerClient();
 
-function show(p: Proposal): void {
+async function show(p: Proposal): Promise<void> {
   heading(`${p.slug}  ${c.dim(`proposed by ${p.proposedBy}`)}`);
   const parsed = parseNote(p.content);
   console.log(`  title     ${parsed?.frontmatter.title ?? c.red('(missing)')}`);
@@ -28,11 +29,14 @@ function show(p: Proposal): void {
   console.log(`  sources   ${asList(parsed?.frontmatter.source).join(', ') || c.red('(none)')}`);
   if (p.issues.length === 0) console.log(`  checks    ${c.green('format OK, every source path exists, no credential-shaped text')}`);
   for (const issue of p.issues) console.log(`  ${issue.level === 'error' ? c.red('error  ') : c.yellow('warning')}   ${issue.message}`);
-  console.log(c.dim('\n' + p.content.split('\n').map((l) => `    ${l}`).join('\n')));
+  // An update to approved knowledge is reviewed as a diff, so the reviewer sees exactly what changed.
+  if (p.targetExists) {
+    console.log(`\n  ${c.bold('Changes against the approved note')}`);
+    console.log((await diffAgainstTarget(lore, p)).split('\n').map((l) => `    ${l.startsWith('+') ? c.green(l) : l.startsWith('-') ? c.red(l) : c.dim(l)}`).join('\n'));
+  } else console.log(c.dim('\n' + p.content.split('\n').map((l) => `    ${l}`).join('\n')));
 }
 
 async function approve(p: Proposal, force: boolean): Promise<void> {
-  if (p.targetExists) console.log(c.dim(await diffAgainstTarget(lore, p)));
   const result = await approveProposal(lore, p, { force });
   if (result.promoted) console.log(c.green(`  ✔ Promoted to ${result.target}${result.replaced ? ' (replaced the previous note)' : ''}`));
   else console.log(c.red(`  ✖ Not promoted: ${result.reason}. Fix the note, or use --force after reading it carefully.`));
@@ -49,14 +53,20 @@ try {
     console.log(`No proposals in ${INBOX}.`);
     console.log(c.dim(`Agents publish there in Exercise 02. Behind? ${command('npm run checkpoint -- 02')} seeds reviewed knowledge.`));
   } else if (flags.list) {
-    for (const p of proposals) console.log(`${p.slug.padEnd(36)} ${p.issues.some((i) => i.level === 'error') ? c.red('invalid') : c.green('valid  ')}  by ${p.proposedBy}  → ${p.target}`);
+    const width = Math.max(...proposals.map((p) => p.slug.length)) + 2;
+    for (const p of proposals) console.log(`${p.slug.padEnd(width)} ${p.issues.some((i) => i.level === 'error') ? c.red('invalid') : c.green('valid  ')}  ${p.targetExists ? c.yellow('update') : 'new   '}  by ${p.proposedBy}  → ${p.target}`);
+    console.log(c.dim(`\nRead one (updates are shown as a diff): ${command('npm run lore:review -- --show <name>')}`));
+  } else if (typeof flags.show === 'string') {
+    const selected = flags.show === 'all' ? proposals : proposals.filter((p) => p.slug === flags.show);
+    if (selected.length === 0) fail(`No proposal named "${flags.show}".`);
+    for (const p of selected) await show(p);
   } else if (typeof flags.approve === 'string' || typeof flags.reject === 'string') {
     const force = Boolean(flags.force);
     if (typeof flags.approve === 'string') {
       const selected = flags.approve === 'all' ? proposals : proposals.filter((p) => p.slug === flags.approve);
       if (selected.length === 0) fail(`No proposal named "${flags.approve}".`);
       for (const p of selected) {
-        show(p);
+        await show(p);
         await approve(p, force);
       }
     }
@@ -66,9 +76,9 @@ try {
       await reject(p!);
     }
   } else {
-    if (!interactive()) fail('Interactive review needs a terminal.', 'Use --list, --approve <slug|all> or --reject <slug>.');
+    if (!interactive()) fail('Interactive review needs a terminal.', 'Use --list, --show <slug|all>, --approve <slug|all> or --reject <slug>.');
     for (const p of proposals) {
-      show(p);
+      await show(p);
       const answer = (await ask(`\n${c.bold('[a]')}pprove, ${c.bold('[r]')}eject or ${c.bold('[s]')}kip?`, 's')).toLowerCase();
       if (answer.startsWith('a')) await approve(p, false);
       else if (answer.startsWith('r')) await reject(p);

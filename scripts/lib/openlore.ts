@@ -28,7 +28,7 @@ export interface LockFile {
 export const LOCK: LockFile = JSON.parse(readFileSync(join(OPENLORE_SRC, 'openlore.lock.json'), 'utf8'));
 
 /** Agents that get their own OpenLore identities, so `lore history` shows who wrote what. */
-export const AGENT_IDENTITIES = ['harness', 'antigravity', 'claude-code', 'codex', 'generic', 'partner'] as const;
+export const AGENT_IDENTITIES = ['opencode', 'harness', 'claude-code', 'codex', 'antigravity', 'generic', 'partner'] as const;
 export type AgentIdentity = (typeof AGENT_IDENTITIES)[number];
 
 export function captureIdentity(agent: string): string {
@@ -94,7 +94,8 @@ export function sha256File(path: string): string {
  * at an already-downloaded archive (offline installs); it is verified the same way.
  */
 export async function installBinary(log: (line: string) => void): Promise<BinaryInfo> {
-  const asset = LOCK.assets[platformKey()];
+  // Windows on ARM runs the x64 build under emulation (there is no native arm64 Windows build).
+  const asset = LOCK.assets[platformKey()] ?? (process.platform === 'win32' ? LOCK.assets['win32-x64'] : undefined);
   if (!asset) throw new Error(`No pinned OpenLore build for ${platformKey()}. Supported: ${Object.keys(LOCK.assets).join(', ')}`);
   mkdirSync(BIN_DIR, { recursive: true });
   const archive = join(BIN_DIR, asset.file);
@@ -128,6 +129,18 @@ export async function installBinary(log: (line: string) => void): Promise<Binary
 
 // ---------------------------------------------------------------- configuration
 
+/** People and agents of the payments team: the only identities that can see /teams/payments. */
+export const PAYMENTS_TEAM_IDENTITIES = ['payments-dev', 'opencode-payments'] as const;
+
+/**
+ * Doc sets (one OpenLore instance, several audiences; see docs/CONCEPTS.md):
+ *  - /standards        architecture, API contracts, ADRs, engineering standards. Owned by the
+ *                      architecture group (maintainer); every identity can read it.
+ *  - /knowledge        reviewed project knowledge; agents read it, only the maintainer writes it.
+ *  - /proposals        the review inbox; contributor agents can only `publish` into it.
+ *  - /teams/payments   private engineering notes of the payments team; invisible to everyone else,
+ *                      including other agents and the maintainer.
+ */
 export function buildLoreJson(): Record<string, unknown> {
   const identities: Record<string, unknown>[] = [];
   for (const agent of AGENT_IDENTITIES) {
@@ -135,18 +148,24 @@ export function buildLoreJson(): Record<string, unknown> {
     identities.push({ name: readerIdentity(agent), comment: `${agent}: reads approved knowledge only`, roles: ['reader'] });
   }
   identities.push({ name: 'maintainer', comment: 'Human reviewer: promotes or rejects proposals', roles: ['maintainer'] });
+  identities.push({ name: 'payments-dev', comment: 'Payments engineer: writes the team\'s private notes', roles: ['reader', 'payments-team'] });
+  identities.push({ name: 'opencode-payments', comment: 'OpenCode acting for the payments team: reads team notes, cannot write them', roles: ['reader', 'payments-reader'] });
   return {
     allow_keyless: false,
     unknown_identity: 'deny',
     default_cwd: '/knowledge',
     roles: {
-      reader: { comment: 'Read approved knowledge' },
-      contributor: { comment: 'Read approved knowledge and publish proposals into the inbox' },
-      maintainer: { comment: 'Review proposals and maintain approved knowledge' },
+      reader: { comment: 'Read standards and approved knowledge' },
+      contributor: { comment: 'Read standards and approved knowledge; publish proposals into the inbox' },
+      maintainer: { comment: 'Review proposals; maintain standards and approved knowledge' },
+      'payments-team': { comment: 'Read and write the payments team\'s private notes' },
+      'payments-reader': { comment: 'Read the payments team\'s private notes' },
     },
     docsets: {
+      standards: { paths: ['/standards'], access: { allow: { reader: 'ro', contributor: 'ro', maintainer: 'rw' } } },
       knowledge: { paths: ['/knowledge'], access: { allow: { reader: 'ro', contributor: 'ro', maintainer: 'rw' } } },
       proposals: { paths: ['/proposals'], inbox: 'inbox', access: { allow: { contributor: 'publish', maintainer: 'rw' } } },
+      'teams-payments': { paths: ['/teams/payments'], access: { allow: { 'payments-team': 'rw', 'payments-reader': 'ro' } } },
     },
     identities,
   };
@@ -160,12 +179,24 @@ export function writeServerConfig(): void {
   writeFileSync(OPENLORE_CONFIG, template.replaceAll('{{HTTP_PORT}}', String(http)).replaceAll('{{SSH_PORT}}', String(ssh)));
   writeFileSync(OPENLORE_AUTH, `${JSON.stringify(buildLoreJson(), null, 2)}\n`);
   if (!existsSync(OPENLORE_SERVED)) seedServedFolder();
+  else ensureSeedDirectories();
 }
 
 export function seedServedFolder(): void {
   rmSync(OPENLORE_SERVED, { recursive: true, force: true });
   mkdirSync(OPENLORE_SERVED, { recursive: true });
   cpSync(join(OPENLORE_SRC, 'seed-knowledge'), OPENLORE_SERVED, { recursive: true });
+}
+
+/**
+ * Served folders created by older versions of the workshop lack the newer doc sets.
+ * Adds any missing seed directory (never overwrites existing files).
+ */
+export function ensureSeedDirectories(): void {
+  for (const dir of ['standards', 'teams']) {
+    const target = join(OPENLORE_SERVED, dir);
+    if (!existsSync(target)) cpSync(join(OPENLORE_SRC, 'seed-knowledge', dir), target, { recursive: true });
+  }
 }
 
 // ---------------------------------------------------------------- server process
@@ -335,6 +366,31 @@ export function accessFor(agent: string, purpose: 'capture' | 'read'): LoreAcces
   const identity = purpose === 'capture' ? captureIdentity(agent) : readerIdentity(agent);
   const scope: TokenScope = purpose === 'capture' ? 'full' : 'read';
   return { endpoint: localEndpoint(), identity, scope, token: tokenFor(identity, scope), remote: false };
+}
+
+/** Every identity in lore.json, with the token scope the workshop mints for it. */
+export function knownIdentities(): { name: string; scope: TokenScope }[] {
+  const list: { name: string; scope: TokenScope }[] = [];
+  for (const agent of AGENT_IDENTITIES) list.push({ name: readerIdentity(agent), scope: 'read' }, { name: captureIdentity(agent), scope: 'full' });
+  list.push({ name: 'maintainer', scope: 'full' }, { name: 'payments-dev', scope: 'full' }, { name: 'opencode-payments', scope: 'read' });
+  return list;
+}
+
+/** Access for any lore.json identity on the local server (readers get read-scoped tokens). */
+export function accessAs(identity: string): LoreAccess {
+  const known = knownIdentities().find((i) => i.name === identity);
+  if (!known) throw new Error(`Unknown identity "${identity}". Known: ${knownIdentities().map((i) => i.name).join(', ')}`);
+  const remote = readRemote();
+  if (remote) {
+    const match = /^(.*)-(reader|capture)$/.exec(identity);
+    if (!match) throw new Error(`Only reader and capture identities are available on a paired server.`);
+    return accessFor(match[1]!, match[2] === 'capture' ? 'capture' : 'read');
+  }
+  return { endpoint: localEndpoint(), identity, scope: known.scope, token: tokenFor(identity, known.scope), remote: false };
+}
+
+export function clientAs(identity: string, clientName = 'workshop-cli'): OpenLoreClient {
+  return clientFor(accessAs(identity), clientName);
 }
 
 export function maintainerClient(): OpenLoreClient {

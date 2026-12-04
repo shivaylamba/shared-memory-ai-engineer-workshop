@@ -40,7 +40,7 @@ export interface RefundResult {
 
 /**
  * Refunds part or all of a paid order.
- * Contract: docs/architecture/api.md ("POST /api/orders/:orderId/refund").
+ * Contract: /standards/architecture/api.md in the team knowledge base (OpenLore), "POST /api/orders/:orderId/refund".
  */
 export class RefundService {
   private readonly deps: RefundServiceDeps;

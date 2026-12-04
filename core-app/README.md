@@ -16,7 +16,7 @@ src/
   middleware/          error handler, JSON body helper
   utils/               money, idempotency, retry, errors, router
 fixtures/              demo orders
-docs/                  architecture notes, decisions (ADRs) and runbooks
+docs/                  runbooks, and where the rest of the documentation lives
 tests/                 node:test suites
 ```
 
@@ -35,7 +35,7 @@ node src/server.ts     # optional local HTTP server on port 3100
 
 ## Where to look
 
-- `docs/architecture/overview.md`: how a request flows through the app
-- `docs/architecture/api.md`: endpoint contracts
-- `docs/decisions/`: architecture decision records
+- `src/*/README.md`: what each package contains (kept up to date with the code)
 - `docs/runbooks/`: operational procedures
+- `docs/README.md`: where the rest lives. Architecture, API contracts and decision records are kept
+  in the team knowledge base (OpenLore, `/standards`), shared with the other ShopFlow services.

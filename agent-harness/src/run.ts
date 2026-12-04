@@ -101,7 +101,7 @@ export async function runHarnessExercise(options: HarnessRunOptions): Promise<Ha
     workspace,
     tracer,
     lore: options.lore?.client,
-    knowledgeRoot: '/knowledge',
+    knowledgeRoots: ['/standards', '/knowledge'],
     proposalsDocset: '/proposals',
     pristineAppRoot: CORE_APP,
     state: { proposals: [] as string[] },

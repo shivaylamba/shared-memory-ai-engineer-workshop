@@ -6,6 +6,8 @@ import { PROVIDERS, PROVIDER_IDS, isProviderId, resolveModelConfig } from '../ag
 import { ensureEnvFile, setEnvValue } from './lib/dotenv-file.ts';
 import { EXTERNAL_AGENTS, loadDotEnv, PARTICIPATION_PATHS, readWorkshopConfig, type ExternalAgent, type ParticipationPath, type WorkshopConfig } from './lib/env.ts';
 import { findBinary, installBinary, LOCK, writeServerConfig } from './lib/openlore.ts';
+import { opencodeModel, opencodeVersion, OPENCODE_MODELS } from './lib/opencode.ts';
+import { NEBIUS_DEFAULT_MODEL } from '../agent-harness/src/providers/nebius.ts';
 import { HARNESS_WORKSPACES, ROOT, RUNS_DIR, WORKSHOP_CONFIG, WORKSHOP_DIR } from './lib/paths.ts';
 import { ask, askSecret, c, choose, closePrompts, command, fail, heading, interactive, parseArgs } from './lib/ui.ts';
 
@@ -17,7 +19,7 @@ if (major < 22 || (major === 22 && minor < 18)) fail(`Node.js ${process.version}
 if (!existsSync(join(ROOT, 'node_modules', 'ai'))) fail('Dependencies are not installed.', 'Run `npm ci` first.');
 
 console.log(`\n${c.bold('Welcome to the Shared Agent Memory Workshop!')}`);
-console.log(c.dim('Every path uses the same ShopFlow app, tasks, tests and OpenLore knowledge.\n'));
+console.log(c.dim('AI Engineer Sydney · Beyond the Context Window. Every path uses the same ShopFlow app, tasks, tests and OpenLore knowledge.\n'));
 
 mkdirSync(WORKSHOP_DIR, { recursive: true });
 mkdirSync(HARNESS_WORKSPACES, { recursive: true });
@@ -32,9 +34,9 @@ else {
   path = await choose<ParticipationPath>(
     'How would you like to participate?',
     [
-      { value: 'antigravity', label: `Google Antigravity ${c.dim('(sign in with your Google account; no API key needed)')}` },
-      { value: 'harness', label: `Bring your own model API key ${c.dim('(workshop harness: Gemini, OpenAI, Anthropic, OpenRouter, …)')}` },
-      { value: 'external', label: `Use an existing coding agent ${c.dim('(Claude Code, Codex, or any MCP-capable agent)')}` },
+      { value: 'opencode', label: `OpenCode with open-weight models ${c.dim('(recommended: Nebius Token Factory key from the workshop)')}` },
+      { value: 'harness', label: `Workshop harness ${c.dim('(small built-in agent; Nebius, Gemini, OpenAI, Anthropic, OpenRouter, Ollama, …)')}` },
+      { value: 'external', label: `Another coding agent ${c.dim('(Claude Code, Codex, Antigravity, or any MCP-capable agent)')}` },
       { value: 'replay', label: `Offline replay mode ${c.dim('(no model, no key, no network)')}` },
     ],
     previous.path,
@@ -48,14 +50,56 @@ function onPath(binary: string): string | undefined {
   return result.status === 0 ? (result.stdout || result.stderr).trim().split('\n')[0] : undefined;
 }
 
+async function askForNebiusKey(): Promise<void> {
+  if (process.env.NEBIUS_API_KEY?.trim() || typeof flags['nebius-key'] === 'string') {
+    if (typeof flags['nebius-key'] === 'string') setEnvValue('NEBIUS_API_KEY', flags['nebius-key']);
+    console.log(c.green('  ✔ NEBIUS_API_KEY is set'));
+    return;
+  }
+  if (!interactive()) {
+    console.log(c.yellow('  ! NEBIUS_API_KEY is not set. Add it to .env (the workshop hands out keys at the door).'));
+    return;
+  }
+  console.log(c.dim(`\nUse the key from the workshop handout, or your own from ${PROVIDERS.nebius.docsUrl}`));
+  const key = await askSecret(`Paste your NEBIUS_API_KEY ${c.dim('(hidden as you paste; stored only in .env; Enter to add it later)')}:`);
+  if (key) {
+    setEnvValue('NEBIUS_API_KEY', key);
+    process.env.NEBIUS_API_KEY = key;
+    console.log(c.green(`  ✔ Key saved to .env (${key.length} characters).`));
+  }
+}
+
+if (path === 'opencode') {
+  heading('OpenCode + open-weight models (Nebius Token Factory)');
+  config.agent = 'opencode';
+  const version = opencodeVersion();
+  if (version) console.log(c.green(`  ✔ OpenCode found: ${version}`));
+  else {
+    console.log(c.yellow('  ! OpenCode not found on PATH. Install it, then rerun npm run setup:'));
+    console.log(`      ${command('npm install -g opencode-ai')}   ${c.dim('(or: curl -fsSL https://opencode.ai/install | bash · brew install sst/tap/opencode · scoop install opencode)')}`);
+  }
+  let model = typeof flags.model === 'string' ? flags.model : opencodeModel();
+  if (interactive() && typeof flags.model !== 'string') {
+    model = await choose('Which open-weight model? (all tested with the workshop task)', Object.entries(OPENCODE_MODELS).map(([value, label]) => ({ value, label: `${label} ${c.dim(value)}${value === NEBIUS_DEFAULT_MODEL ? c.dim('  (default)') : ''}` })), model);
+  }
+  // OpenCode and the harness share the model, so a harness run is comparable with an OpenCode run.
+  setEnvValue('MODEL_PROVIDER', 'nebius');
+  setEnvValue('MODEL_ID', model === NEBIUS_DEFAULT_MODEL ? '' : model);
+  process.env.MODEL_PROVIDER = 'nebius';
+  process.env.MODEL_ID = model === NEBIUS_DEFAULT_MODEL ? '' : model;
+  await askForNebiusKey();
+  console.log(c.green(`  ✔ OpenCode will use tokenfactory/${model}; each exercise workspace gets its own opencode.json`));
+  console.log(`  Guide: ${c.cyan('integrations/opencode/README.md')}`);
+}
+
 if (path === 'harness') {
   heading('Model provider');
-  let provider = typeof flags.provider === 'string' ? flags.provider : process.env.MODEL_PROVIDER || 'google';
+  let provider = typeof flags.provider === 'string' ? flags.provider : process.env.MODEL_PROVIDER || 'nebius';
   if (interactive() && typeof flags.provider !== 'string') {
     provider = await choose(
       'Which provider will you use? (only that provider needs a key)',
       PROVIDER_IDS.map((id) => ({ value: id, label: `${PROVIDERS[id].label}${PROVIDERS[id].defaultModel ? c.dim(`  default model: ${PROVIDERS[id].defaultModel}`) : c.dim('  you choose MODEL_ID')}` })),
-      isProviderId(provider) ? provider : 'google',
+      isProviderId(provider) ? provider : 'nebius',
     );
   }
   if (!isProviderId(provider)) fail(`Unknown provider "${provider}".`, `Choose one of ${PROVIDER_IDS.join(', ')}.`);
@@ -91,21 +135,12 @@ if (path === 'harness') {
   if (problems.length === 0) console.log(c.green(`  ✔ ${definition.label} configured (${process.env.MODEL_ID || definition.defaultModel})`));
 }
 
-if (path === 'antigravity') {
-  heading('Google Antigravity');
-  const cli = onPath('agy');
-  console.log(cli ? c.green(`  ✔ Antigravity CLI found: ${cli}`) : c.dim('  Antigravity CLI (agy) not found on PATH. The Antigravity app or IDE works too.'));
-  console.log(`  Sign in with your Google account inside Antigravity. ${c.bold('No Gemini API key is needed for this path.')}`);
-  console.log(`  Install / sign-in guide: ${c.cyan('https://antigravity.google/docs/install')}`);
-  console.log(`  Workshop guide: ${c.cyan('integrations/antigravity/README.md')}`);
-  config.agent = 'antigravity';
-}
-
 if (path === 'external') {
   heading('Existing coding agent');
   let agent = (typeof flags.agent === 'string' ? flags.agent : previous.agent) as ExternalAgent | undefined;
   if (interactive() && typeof flags.agent !== 'string') {
     agent = await choose<ExternalAgent>('Which agent?', [
+      { value: 'opencode', label: 'OpenCode (with your own provider)' },
       { value: 'claude-code', label: 'Claude Code' },
       { value: 'codex', label: 'Codex' },
       { value: 'antigravity', label: 'Google Antigravity' },
@@ -114,7 +149,7 @@ if (path === 'external') {
   }
   if (!agent || !(EXTERNAL_AGENTS as readonly string[]).includes(agent)) agent = 'generic';
   config.agent = agent;
-  const binary = agent === 'claude-code' ? 'claude' : agent === 'codex' ? 'codex' : agent === 'antigravity' ? 'agy' : undefined;
+  const binary = agent === 'opencode' ? 'opencode' : agent === 'claude-code' ? 'claude' : agent === 'codex' ? 'codex' : agent === 'antigravity' ? 'agy' : undefined;
   const found = binary ? onPath(binary) : undefined;
   if (binary) console.log(found ? c.green(`  ✔ ${binary} found: ${found}`) : c.yellow(`  ! ${binary} not found on PATH (fine if you use the desktop app).`));
   console.log(`  Guide: ${c.cyan(`integrations/${agent === 'generic' ? 'generic-mcp' : agent}/README.md`)}`);

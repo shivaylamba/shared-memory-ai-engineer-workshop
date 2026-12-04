@@ -35,7 +35,7 @@ async function render() {
   try {
     if (route.startsWith('exercise/')) {
       const id = route.split('/')[1];
-      cleanup = id === '04' ? renderCompare(main, ctx) : renderRun(main, ctx, id);
+      cleanup = id === '06' ? renderCompare(main, ctx) : id === '04' || id === '05' ? renderKnowledge(main, ctx) : renderRun(main, ctx, id);
     } else if (route.startsWith('knowledge')) cleanup = renderKnowledge(main, ctx);
     else if (route.startsWith('compare')) cleanup = renderCompare(main, ctx);
     else {

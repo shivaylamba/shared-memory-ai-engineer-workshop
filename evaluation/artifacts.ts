@@ -37,7 +37,8 @@ export interface RunMetadata {
   /** True only for harness runs, where the workshop controls tools, prompt, budgets and isolation. */
   controlled: boolean;
   agent: { name: string; version?: string };
-  model: { provider: string | null; id: string | null; reportedBy: 'harness' | 'participant' | 'unknown' };
+  /** reportedBy: 'agent' = read from the agent's own session record (OpenCode export). */
+  model: { provider: string | null; id: string | null; reportedBy: 'harness' | 'agent' | 'participant' | 'unknown' };
   openlore: { enabled: boolean; identity?: string; scope?: 'read' | 'full'; endpoint?: string; serverVersion?: string };
   snapshot: { source: 'core-app'; hash: string };
   prompt: { taskSha256: string; instructionsSha256: string };

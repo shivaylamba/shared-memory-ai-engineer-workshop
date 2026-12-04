@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2024-03-18
-- Supersedes: the provider guidance in `runbooks/refunds-manual-2023.md`
+- Supersedes: the provider guidance in the ShopFlow repository runbook `docs/runbooks/refunds-manual-2023.md`
 
 ## Context
 

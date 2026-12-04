@@ -16,7 +16,7 @@ export const PROMPT_FILES: { file: string; exercise: string; condition: Conditio
   { file: '03-shared-memory.md', exercise: '03', condition: 'shared-memory', title: 'Exercise 03: shared memory (OpenLore read access)' },
 ];
 
-export const AGENT_PROMPT_DIRS = ['antigravity', 'claude-code', 'codex'];
+export const AGENT_PROMPT_DIRS = ['opencode', 'claude-code', 'codex', 'antigravity'];
 
 export function renderPromptFile(entry: (typeof PROMPT_FILES)[number]): string {
   return `# ${entry.title}\n\nPrepare a clean workspace first: \`npm run exercise -- ${entry.exercise} --mode external --agent <agent>\`.\nStart a NEW session in that workspace and paste everything inside the block below.\n\n\`\`\`text\n${instructionsFor(entry.condition, 'external')}\n\n${taskPrompt(entry.condition)}\n\`\`\`\n`;

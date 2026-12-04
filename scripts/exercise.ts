@@ -13,14 +13,15 @@ import { prepareExternalExercise } from './lib/external.ts';
 import { printEvent } from './lib/live-view.ts';
 import { approvedNoteCount, HarnessRunError, runHarnessFromEnv } from './lib/harness-runner.ts';
 import { accessFor, readRemote, serverRunning } from './lib/openlore.ts';
-import { CORE_APP, EXERCISE_SLUGS, RECORDINGS_DIR, ROOT, RUNS_DIR, normaliseExerciseId, type ExerciseId } from './lib/paths.ts';
+import { CORE_APP, EXERCISE_SLUGS, RECORDINGS_DIR, ROOT, RUNS_DIR, isAgentExercise, normaliseExerciseId, type AgentExerciseId, type ExerciseId } from './lib/paths.ts';
+import { runGuidedExercise } from './lib/guided.ts';
 import { printRunSummary } from './lib/run-summary.ts';
 import { box, c, command, fail, heading, parseArgs } from './lib/ui.ts';
 import { runEvaluate } from './evaluate.ts';
 
 /**
- * npm run exercise -- <01-04> [--mode harness|external|replay] [--agent antigravity|claude-code|codex|generic] [--label <name>]
- * The default mode comes from `npm run setup` (WORKSHOP_MODE).
+ * npm run exercise -- <01-06> [--mode harness|external|replay] [--agent opencode|claude-code|codex|antigravity|generic] [--label <name>]
+ * The default mode comes from `npm run setup` (WORKSHOP_MODE). The opencode path is external mode with agent opencode.
  */
 const { positional, flags } = parseArgs(process.argv.slice(2));
 const id = normaliseExerciseId(positional[0]);
@@ -30,15 +31,16 @@ const config = readWorkshopConfig();
 const defaultMode = config.path === 'replay' ? 'replay' : config.path === 'harness' ? 'harness' : 'external';
 const mode = (typeof flags.mode === 'string' ? (flags.mode === 'live' ? 'harness' : flags.mode) : defaultMode) as 'harness' | 'external' | 'replay';
 if (!['harness', 'external', 'replay'].includes(mode)) fail(`Unknown mode "${String(flags.mode)}".`, 'Use --mode harness, --mode external or --mode replay.');
-const agent = (typeof flags.agent === 'string' ? flags.agent : config.agent ?? (config.path === 'antigravity' ? 'antigravity' : 'generic')) as ExternalAgent;
+const agent = (typeof flags.agent === 'string' ? flags.agent : config.agent ?? (config.path === 'opencode' ? 'opencode' : 'generic')) as ExternalAgent;
 if (mode === 'external' && !(EXTERNAL_AGENTS as readonly string[]).includes(agent)) fail(`Unknown agent "${agent}".`, `Use one of ${EXTERNAL_AGENTS.join(', ')}.`);
 const label = typeof flags.label === 'string' ? flags.label : undefined;
 
 const info = EXERCISES[id];
 const readme = `exercises/${EXERCISE_SLUGS[id]}/README.md`;
-const modeLabel = mode === 'harness' ? 'Workshop harness (live model)' : mode === 'external' ? `External agent: ${agent}` : 'Offline replay (genuine recording, no model calls)';
+const modeLabel = mode === 'harness' ? 'Workshop harness (live model)' : mode === 'external' ? (agent === 'opencode' ? 'OpenCode with an open-weight model (Nebius)' : `External agent: ${agent}`) : 'Offline replay (genuine recording, no model calls)';
 
-box(`Exercise ${id} — ${info.title}  (${info.minutes} min)`, [
+// The guided exercises (04, 05) print their own header.
+if (isAgentExercise(id!) || id === '06') box(`Exercise ${id} — ${info.title}  (${info.minutes} min)`, [
   `Objective   ${info.objective}`,
   `Start       ${info.startingState}`,
   `Mode        ${modeLabel}`,
@@ -59,7 +61,7 @@ function nextSteps(lines: string[]): void {
   console.log('');
 }
 
-async function runHarness(exercise: '01' | '02' | '03'): Promise<void> {
+async function runHarness(exercise: AgentExerciseId): Promise<void> {
   const condition = EXERCISES[exercise].condition!;
   const { config: modelConfig, problems } = resolveModelConfig(process.env);
   if (!modelConfig || problems.length > 0) {
@@ -96,12 +98,12 @@ async function runHarness(exercise: '01' | '02' | '03'): Promise<void> {
     nextSteps([
       `Inspect the trace: ${command('npm run inspect -- latest')}`,
       `Workspace: ${relative(ROOT, outcome.workspace)}  ·  patch: ${relative(ROOT, join(outcome.runDir, 'patch.diff'))}`,
-      exercise === '01' ? `Next exercise: ${command('npm run exercise -- 02')}` : `Compare: ${command('npm run exercise -- 04')}`,
+      exercise === '01' ? `Next exercise: ${command('npm run exercise -- 02')}` : label === 'stale-memory' ? `Back to Exercise 04: ${command('npm run lore:drift')}` : `Next: ${command('npm run exercise -- 04')} · compare now: ${command('npm run exercise -- 06')}`,
     ]);
   }
 }
 
-async function runExternal(exercise: '01' | '02' | '03'): Promise<void> {
+async function runExternal(exercise: AgentExerciseId): Promise<void> {
   const condition = EXERCISES[exercise].condition!;
   let prepared;
   try {
@@ -139,15 +141,17 @@ async function runExternal(exercise: '01' | '02' | '03'): Promise<void> {
   console.log(p.prompt);
   console.log(c.dim('─'.repeat(72)));
 
+  const collect = agent === 'opencode' ? `npm run collect -- ${exercise}` : `npm run collect -- ${exercise} --agent ${agent} --model "<model you used>"`;
   nextSteps([
+    ...(agent === 'opencode' ? [`Prefer to watch instead of type? ${command(`npm run opencode -- ${exercise} --headless`)} runs this prompt in OpenCode for you and collects the result.`] : []),
     `Run the tests yourself at any time: ${command(`cd "${p.dir}" && node --test "tests/**/*.test.ts"`)}`,
     condition === 'capture'
-      ? `When the agent has published its notes: ${command('npm run lore:review')}, then ${command(`npm run collect -- ${exercise} --agent ${agent}`)}`
-      : `When the agent has finished, grade and save the result: ${command(`npm run collect -- ${exercise} --agent ${agent} --model "<model you used>"`)}`,
+      ? `When the agent has published its notes: ${command('npm run lore:review')} (or the Review tab in the UI), then ${command(collect)}`
+      : `When the agent has finished, grade and save the result: ${command(collect)}${agent === 'opencode' ? c.dim('  (tokens and tool calls are read from the OpenCode session)') : ''}`,
   ]);
 }
 
-async function runReplay(exercise: '01' | '02' | '03'): Promise<void> {
+async function runReplay(exercise: AgentExerciseId): Promise<void> {
   const name = label === 'stale-memory' ? 'stale-memory' : RECORDING_FOR_EXERCISE[exercise]!;
   const recording = loadRecording(RECORDINGS_DIR, name as never);
   if (!recording) {
@@ -163,16 +167,18 @@ async function runReplay(exercise: '01' | '02' | '03'): Promise<void> {
       `Load reviewed knowledge for Exercise 03: ${command('npm run checkpoint -- 02')} (needs OpenLore) — or just continue: ${command('npm run exercise -- 03 --mode replay')}`,
     ]);
   } else {
-    nextSteps([`Inspect: ${command(`npm run inspect -- ${outcome.runId}`)}`, exercise === '01' ? `Next: ${command('npm run exercise -- 02 --mode replay')}` : `Next: ${command('npm run exercise -- 04 --mode replay')}`]);
+    nextSteps([`Inspect: ${command(`npm run inspect -- ${outcome.runId}`)}`, exercise === '01' ? `Next: ${command('npm run exercise -- 02 --mode replay')}` : `Next: ${command('npm run exercise -- 06 --mode replay')}`]);
   }
 }
 
 try {
-  if (id === '04') {
+  if (id === '06') {
     await runEvaluate(mode === 'replay' ? ['--origin', 'replay'] : []);
-  } else if (mode === 'harness') await runHarness(id as '01' | '02' | '03');
-  else if (mode === 'external') await runExternal(id as '01' | '02' | '03');
-  else await runReplay(id as '01' | '02' | '03');
+  } else if (!isAgentExercise(id!)) {
+    await runGuidedExercise(id!, { mode, agent, flags });
+  } else if (mode === 'harness') await runHarness(id!);
+  else if (mode === 'external') await runExternal(id!);
+  else await runReplay(id!);
 } catch (error) {
   fail((error as Error).message);
 }

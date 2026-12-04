@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { mcpUrlOf } from '../../agent-harness/src/openlore-client.ts';
 import { copySnapshot, hashSnapshot } from '../../evaluation/snapshot.ts';
+import { opencodeConfig, opencodeModel } from './opencode.ts';
 import type { ExternalAgent } from './env.ts';
 import type { LoreAccess } from './openlore.ts';
 import { CORE_APP, externalWorkspacesDir } from './paths.ts';
@@ -36,7 +37,7 @@ export function prepareExternalWorkspace(exercise: '01' | '02' | '03', condition
     openlore: lore ? { enabled: true, identity: lore.identity, scope: lore.scope, endpoint: lore.endpoint } : { enabled: false },
   };
   writeFileSync(join(dir, MARKER_FILE), `${JSON.stringify(marker, null, 2)}\n`);
-  const configFiles = lore ? writeAgentMcpConfig(dir, agent, lore) : [];
+  const configFiles = lore ? writeAgentMcpConfig(dir, agent, lore) : agent === 'opencode' ? writeOpenCodeConfig(dir) : [];
   return { dir, marker, configFiles };
 }
 
@@ -45,8 +46,18 @@ export function readMarker(dir: string): WorkspaceMarker | undefined {
   return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as WorkspaceMarker) : undefined;
 }
 
+/** opencode.json for a workspace: the Nebius provider and model, plus OpenLore when `mcpUrl` is given. */
+export function writeOpenCodeConfig(dir: string, mcpUrl?: string): string[] {
+  const file = join(dir, 'opencode.json');
+  const baseURL = process.env.NEBIUS_BASE_URL?.trim() || undefined;
+  writeFileSync(file, `${JSON.stringify(opencodeConfig({ model: opencodeModel(), mcpUrl, baseURL }), null, 2)}\n`);
+  return [file];
+}
+
 /**
  * Project-scoped MCP configuration, using each client's documented format:
+ *  - OpenCode: <workspace>/opencode.json  { mcp: { name: { type: "remote", url, headers } } }
+ *    with {env:OPENLORE_TOKEN} substitution, plus the Nebius provider (see opencode.ts)
  *  - Antigravity: <workspace>/.agents/mcp_config.json  { mcpServers: { name: { serverUrl, headers } } }
  *    (the docs do not mention environment-variable expansion, so the token is written into the file)
  *  - Claude Code: <workspace>/.mcp.json  { mcpServers: { name: { type: "http", url, headers } } }
@@ -57,7 +68,9 @@ export function readMarker(dir: string): WorkspaceMarker | undefined {
 export function writeAgentMcpConfig(dir: string, agent: ExternalAgent, lore: LoreAccess): string[] {
   const url = mcpUrlOf(lore.endpoint);
   const files: string[] = [];
-  if (agent === 'antigravity') {
+  if (agent === 'opencode') {
+    files.push(...writeOpenCodeConfig(dir, url));
+  } else if (agent === 'antigravity') {
     mkdirSync(join(dir, '.agents'), { recursive: true });
     const file = join(dir, '.agents', 'mcp_config.json');
     writeFileSync(file, `${JSON.stringify({ mcpServers: { openlore: { serverUrl: url, headers: { Authorization: `Bearer ${lore.token}` } } } }, null, 2)}\n`, { mode: 0o600 });
@@ -78,9 +91,21 @@ export function writeAgentMcpConfig(dir: string, agent: ExternalAgent, lore: Lor
   return files;
 }
 
+function exerciseOf(dir: string): string {
+  return /(\d\d)-[a-z-]+$/.exec(dir.replace(/\\/g, '/'))?.[1] ?? 'NN';
+}
+
 /** How to launch each agent in the prepared workspace. */
 export function launchInstructions(agent: ExternalAgent, dir: string, withLore: boolean, tokenCommand: string): string[] {
   switch (agent) {
+    case 'opencode':
+      return [
+        `npm run opencode -- ${exerciseOf(dir)}          ${'# opens OpenCode in the workspace with the right keys and token'}`,
+        `  (or by hand: cd "${dir}" && ${withLore ? `OPENLORE_TOKEN="$(${tokenCommand})" ` : ''}opencode)`,
+        withLore
+          ? 'Check the OpenLore tools are connected: type /mcp in OpenCode, or run `opencode mcp list` in the workspace (expect "openlore … connected").'
+          : 'Baseline: this workspace has no OpenLore server. `opencode mcp list` must not show "openlore" from your global config either.',
+      ];
     case 'antigravity':
       return [
         `Open this folder in Antigravity (App, IDE or \`agy\` CLI) and start a NEW conversation:`,

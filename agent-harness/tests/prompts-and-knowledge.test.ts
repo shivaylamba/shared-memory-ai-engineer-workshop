@@ -37,7 +37,7 @@ describe('knowledge notes', () => {
 
   it('accepts the template and parses list frontmatter', () => {
     expect(validateNote(note, { appRoot: CORE_APP })).toEqual([]);
-    expect(parseNote(note)?.frontmatter.source).toEqual(['src/utils/idempotency.ts', 'docs/decisions/ADR-003-idempotent-requests.md']);
+    expect(parseNote(note)?.frontmatter.source).toEqual(['src/utils/idempotency.ts', '/standards/decisions/ADR-003-idempotent-requests.md']);
   });
 
   it('rejects missing sections, invented sources and credentials', () => {

@@ -2,7 +2,7 @@
 title: Refund idempotency
 status: current
 category: decisions
-source: [src/utils/idempotency.ts, docs/decisions/ADR-003-idempotent-requests.md]
+source: [src/utils/idempotency.ts, /standards/decisions/ADR-003-idempotent-requests.md]
 verified_at: 2026-12-09
 tags: [payments, refunds, idempotency]
 ---
@@ -19,4 +19,4 @@ Reuse the existing idempotency utility (`IdempotencyStore.run`) with an operatio
 
 ## Source
 - `src/utils/idempotency.ts`
-- `docs/decisions/ADR-003-idempotent-requests.md`
+- `/standards/decisions/ADR-003-idempotent-requests.md`

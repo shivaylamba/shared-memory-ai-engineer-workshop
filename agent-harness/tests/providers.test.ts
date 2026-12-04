@@ -42,10 +42,10 @@ function toolContext() {
   mkdirSync(join(root, 'src'));
   writeFileSync(join(root, 'src', 'app.ts'), 'export {}');
   const tracer = new Tracer({});
-  return { tracer, ctx: { workspace: new Workspace(root), tracer, knowledgeRoot: '/knowledge', proposalsDocset: '/proposals', pristineAppRoot: root, state: { proposals: [] } } };
+  return { tracer, ctx: { workspace: new Workspace(root), tracer, knowledgeRoots: ['/standards', '/knowledge'], proposalsDocset: '/proposals', pristineAppRoot: root, state: { proposals: [] } } };
 }
 
-async function exercise(providerId: 'google' | 'openai' | 'anthropic', env: Record<string, string>, responses: unknown[]) {
+async function exercise(providerId: 'nebius' | 'google' | 'openai' | 'anthropic', env: Record<string, string>, responses: unknown[]) {
   const { baseURL, requests } = await mockProvider(responses);
   const { config, problems } = resolveModelConfig({ MODEL_PROVIDER: providerId, ...env });
   expect(problems).toEqual([]);
@@ -63,10 +63,17 @@ async function exercise(providerId: 'google' | 'openai' | 'anthropic', env: Reco
 }
 
 describe('resolveModelConfig', () => {
-  it('defaults to Google Gemini and accepts GEMINI_API_KEY', () => {
-    const { config, problems } = resolveModelConfig({ GEMINI_API_KEY: 'x' });
+  it('defaults to Nebius Token Factory (open-weight models) and needs NEBIUS_API_KEY', () => {
+    const { config, problems } = resolveModelConfig({ NEBIUS_API_KEY: 'x' });
     expect(problems).toEqual([]);
-    expect(config?.provider.id).toBe('google');
+    expect(config?.provider.id).toBe('nebius');
+    expect(config?.modelId).toBe(PROVIDERS.nebius.defaultModel);
+    expect(resolveModelConfig({}).problems.map((p) => p.kind)).toEqual(['missing-credential']);
+  });
+
+  it('still accepts Google Gemini with GEMINI_API_KEY', () => {
+    const { config, problems } = resolveModelConfig({ MODEL_PROVIDER: 'google', GEMINI_API_KEY: 'x' });
+    expect(problems).toEqual([]);
     expect(config?.modelId).toBe(PROVIDERS.google.defaultModel);
   });
 
@@ -86,6 +93,22 @@ describe('resolveModelConfig', () => {
 });
 
 describe('core provider adapters against API-shaped mock servers', () => {
+  it('nebius: OpenAI-compatible chat completions with tool calls and usage', async () => {
+    const { result, requests, tracer } = await exercise('nebius', { NEBIUS_API_KEY: 'test-nebius-key' }, [
+      { id: 'c1', object: 'chat.completion', created: 1_765_000_000, model: PROVIDERS.nebius.defaultModel, choices: [{ index: 0, finish_reason: 'tool_calls', message: { role: 'assistant', content: null, tool_calls: [{ id: 'call_1', type: 'function', function: { name: 'list_files', arguments: '{"path":"src"}' } }] } }], usage: { prompt_tokens: 120, completion_tokens: 8, total_tokens: 128 } },
+      { id: 'c2', object: 'chat.completion', created: 1_765_000_001, model: PROVIDERS.nebius.defaultModel, choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content: 'src contains app.ts' } }], usage: { prompt_tokens: 150, completion_tokens: 6, total_tokens: 156 } },
+    ]);
+    expect(result.status).toBe('completed');
+    expect(result.finalText).toContain('app.ts');
+    expect(requests[0]!.path).toBe('/v1/chat/completions');
+    expect(requests[0]!.headers.authorization).toBe('Bearer test-nebius-key');
+    expect(requests[0]!.body.model).toBe(PROVIDERS.nebius.defaultModel);
+    expect(JSON.stringify(requests[0]!.body.tools)).toContain('list_files');
+    expect(JSON.stringify(requests[1]!.body.messages)).toContain('"role":"tool"');
+    const steps = tracer.events.filter((e) => e.type === 'model.step');
+    expect(steps.map((s) => (s.usage as { inputTokens: number }).inputTokens)).toEqual([120, 150]);
+  });
+
   it('google: generateContent with function calling and usage metadata', async () => {
     const { result, requests, tracer } = await exercise('google', { GOOGLE_GENERATIVE_AI_API_KEY: 'test-google-key' }, [
       { candidates: [{ content: { role: 'model', parts: [{ functionCall: { name: 'list_files', args: { path: 'src' } }, thoughtSignature: 'c2lnbmF0dXJl' }] }, finishReason: 'STOP', index: 0 }], usageMetadata: { promptTokenCount: 120, candidatesTokenCount: 8, totalTokenCount: 128 } },
@@ -140,7 +163,7 @@ describe('core provider adapters against API-shaped mock servers', () => {
     });
     await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', () => resolve()));
     const port = (server.address() as { port: number }).port;
-    const env = { GOOGLE_GENERATIVE_AI_API_KEY: 'k' };
+    const env = { MODEL_PROVIDER: 'google', GOOGLE_GENERATIVE_AI_API_KEY: 'k' };
     const model = createLanguageModel(resolveModelConfig({ ...env }).config!, env, `http://127.0.0.1:${port}/v1`);
     const { ctx } = toolContext();
     const result = await runAgent({ model, instructions: 'x', prompt: 'y', tools: [listFiles], ctx, budgets: { maxModelRequests: 2, maxToolCalls: 2, maxRuntimeMs: 20_000 }, maxRetries: 0, pacing: { maxWaits: 0 } });

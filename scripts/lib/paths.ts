@@ -36,15 +36,24 @@ export const OPENLORE_PID = join(OPENLORE_DIR, 'server.pid');
 export const OPENLORE_LOG = join(OPENLORE_DIR, 'server.log');
 export const BIN_DIR = join(WORKSHOP_DIR, 'bin');
 
-export const EXERCISE_IDS = ['01', '02', '03', '04'] as const;
+export const EXERCISE_IDS = ['01', '02', '03', '04', '05', '06'] as const;
 export type ExerciseId = (typeof EXERCISE_IDS)[number];
 
 export const EXERCISE_SLUGS: Record<ExerciseId, string> = {
   '01': '01-amnesiac-agent',
   '02': '02-capture-knowledge',
   '03': '03-share-knowledge',
-  '04': '04-evaluate-memory',
+  '04': '04-memory-lifecycle',
+  '05': '05-access-and-review',
+  '06': '06-evaluate-memory',
 };
+
+/** Exercises that run an agent session (the others are guided, or evaluate existing runs). */
+export const AGENT_EXERCISES = ['01', '02', '03'] as const;
+export type AgentExerciseId = (typeof AGENT_EXERCISES)[number];
+export function isAgentExercise(id: string): id is AgentExerciseId {
+  return (AGENT_EXERCISES as readonly string[]).includes(id);
+}
 
 export function normaliseExerciseId(value: string | undefined): ExerciseId | undefined {
   if (!value) return undefined;

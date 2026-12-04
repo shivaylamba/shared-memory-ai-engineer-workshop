@@ -1,16 +1,28 @@
 import { append, h, icon, status } from '../dom.js';
 import { CONDITION_LABEL, originLabel, when } from '../format.js';
 
-// The 75-minute session as a proportional strip: the one bold element of the dashboard.
+// The 3.5-hour session (AI Engineer Sydney, 1:30-5:00 PM) as a proportional strip.
 const SESSION = [
-  { minutes: 8, title: 'Introduction and setup check', short: 'Intro' },
-  { minutes: 12, exercise: '01' },
+  { minutes: 15, title: 'Memory-loss demo in OpenCode', short: 'Demo' },
+  { minutes: 20, title: 'Concepts: AGENTS.md vs a shared knowledge base', short: 'Concepts' },
+  { minutes: 15, title: 'Setup and the OpenLore UI checkpoint', short: 'Setup' },
+  { minutes: 15, exercise: '01' },
   { minutes: 15, exercise: '02' },
   { minutes: 15, exercise: '03' },
-  { minutes: 15, exercise: '04' },
-  { minutes: 5, title: 'Cross-agent demo', short: 'Demo' },
-  { minutes: 5, title: 'Takeaways and questions', short: 'Q&A' },
+  { minutes: 15, title: 'Break', short: 'Break' },
+  { minutes: 25, exercise: '04' },
+  { minutes: 30, exercise: '05' },
+  { minutes: 30, exercise: '06' },
+  { minutes: 15, title: 'Wrap-up, roadmap and questions', short: 'Q&A' },
 ];
+const SESSION_MINUTES = SESSION.reduce((sum, s) => sum + s.minutes, 0);
+
+/** Where an exercise opens: agent exercises have a run page; the guided ones use the knowledge view; 06 compares runs. */
+export function exerciseHref(id) {
+  if (id === '06') return '#/compare';
+  if (id === '04' || id === '05') return '#/knowledge';
+  return `#/exercise/${id}`;
+}
 
 function lastRunFor(runs, exercise) {
   return runs.find((r) => r.exercise === exercise);
@@ -29,10 +41,10 @@ function sessionStrip(st, runs) {
       el.style.setProperty('flex', `${segment.minutes} 1 0`);
       return el;
     }
-    const done = exercise.id === '04' ? false : Boolean(lastRunFor(runs, exercise.id));
+    const done = ['01', '02', '03'].includes(exercise.id) && Boolean(lastRunFor(runs, exercise.id));
     const el = h(
       'a',
-      { class: 'segment exercise', href: `#/exercise/${exercise.id}`, 'aria-label': `Exercise ${exercise.id}, ${exercise.title}, ${exercise.minutes} minutes${done ? ', has a saved run' : ''}` },
+      { class: 'segment exercise', href: exerciseHref(exercise.id), 'aria-label': `Exercise ${exercise.id}, ${exercise.title}, ${exercise.minutes} minutes${done ? ', has a saved run' : ''}` },
       h('span', { class: 'seg-number' }, exercise.id),
       h('span', { class: 'seg-title' }, exercise.title),
       done ? h('span', { class: 'seg-done', title: 'Has a saved run' }, icon('pass')) : null,
@@ -40,13 +52,13 @@ function sessionStrip(st, runs) {
     el.style.setProperty('flex', `${segment.minutes} 1 0`);
     return el;
   });
-  ticks.push(75);
+  ticks.push(SESSION_MINUTES);
   const tickRow = h('div', { class: 'ticks', 'aria-hidden': 'true' }, ticks.map((t) => {
     const span = h('span', {}, t === 0 ? '0 min' : `${t}`);
-    span.style.setProperty('left', `${(t / 75) * 100}%`);
+    span.style.setProperty('left', `${(t / SESSION_MINUTES) * 100}%`);
     return span;
   }));
-  return h('section', { class: 'strip-wrap', 'aria-label': 'The 75-minute session' }, h('div', { class: 'strip' }, segments), tickRow);
+  return h('section', { class: 'strip-wrap', 'aria-label': 'The 3.5-hour session' }, h('div', { class: 'strip' }, segments), tickRow);
 }
 
 /** A short, plain description of the harness provider state (no raw env messages up front). */
@@ -59,7 +71,7 @@ export function providerSummary(p) {
 }
 
 function readiness(st) {
-  const pathLabels = { antigravity: 'Google Antigravity', harness: 'Workshop harness with your own key', external: 'Your own coding agent', replay: 'Offline replay' };
+  const pathLabels = { opencode: 'OpenCode with an open-weight model (Nebius)', harness: 'Workshop harness with your own key', external: 'Your own coding agent', replay: 'Offline replay' };
   const p = st.provider;
   const lore = st.openlore;
   const items = [
@@ -87,7 +99,7 @@ function readiness(st) {
 export function renderHome(root, { status: st, runs }) {
   const list = h('ol', { class: 'exercise-list' }, st.exercises.map((exercise) => {
     const last = lastRunFor(runs, exercise.id);
-    const href = exercise.id === '04' ? '#/compare' : `#/exercise/${exercise.id}`;
+    const href = exerciseHref(exercise.id);
     return h(
       'li',
       { class: 'exercise-row' },
@@ -99,7 +111,7 @@ export function renderHome(root, { status: st, runs }) {
         h('p', { class: 'meta' }, `${exercise.minutes} minutes. ${exercise.objective}`),
         last ? h('p', { class: 'last muted' }, `Latest run: ${CONDITION_LABEL[last.condition] || last.condition}, ${originLabel(last).toLowerCase()}, ${last.checksPassed === null ? 'not graded' : `${last.checksPassed} of 10 checks`}, ${when(last.startedAt)}`) : null,
       ),
-      h('a', { class: 'button secondary', href }, exercise.id === '04' ? 'Compare runs' : 'Open'),
+      h('a', { class: 'button secondary', href }, { '04': 'Knowledge', '05': 'Knowledge', '06': 'Compare runs' }[exercise.id] || 'Open'),
     );
   }));
 

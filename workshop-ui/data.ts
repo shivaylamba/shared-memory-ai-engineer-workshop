@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { instructionsFor, taskPrompt, type Condition } from '../agent-harness/src/prompts.ts';
-import { PROVIDERS, resolveModelConfig } from '../agent-harness/src/providers/index.ts';
+import { DEFAULT_PROVIDER, PROVIDERS, resolveModelConfig } from '../agent-harness/src/providers/index.ts';
 import { listRuns, loadRun, type LoadedRun } from '../evaluation/artifacts.ts';
 import { selectPair } from '../evaluation/compare.ts';
 import { buildPortability, knowledgeFromRuns, type KnowledgeDocMeta } from '../evaluation/portability.ts';
@@ -59,7 +59,7 @@ export interface StatusView {
 export function statusView(recordingsDir: string): StatusView {
   const config = readWorkshopConfig();
   const { config: model, problems } = resolveModelConfig(process.env);
-  const providerId = (process.env.MODEL_PROVIDER?.trim() || 'google').toLowerCase();
+  const providerId = (process.env.MODEL_PROVIDER?.trim() || DEFAULT_PROVIDER).toLowerCase();
   const provider = PROVIDERS[providerId as keyof typeof PROVIDERS];
   const binary = findBinary();
   const remote = readRemote();

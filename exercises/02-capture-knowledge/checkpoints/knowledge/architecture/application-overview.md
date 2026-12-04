@@ -2,7 +2,7 @@
 title: ShopFlow application overview
 status: current
 category: architecture
-source: [docs/architecture/overview.md, src/app.ts, src/utils/router.ts]
+source: [/standards/architecture/overview.md, src/app.ts, src/utils/router.ts]
 verified_at: 2026-11-27
 tags: [architecture, routing, services]
 contributed_by: workshop-checkpoint
@@ -27,6 +27,6 @@ reference implementation of every cross-cutting rule.
 - Read `src/payments/payment-service.ts` before writing a new payment-related service.
 
 ## Source
-- `docs/architecture/overview.md`
+- `/standards/architecture/overview.md`
 - `src/app.ts`
 - `src/utils/router.ts`

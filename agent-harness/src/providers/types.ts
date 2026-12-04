@@ -1,6 +1,6 @@
 import type { LanguageModel } from 'ai';
 
-export const PROVIDER_IDS = ['google', 'openai', 'anthropic', 'openrouter', 'openai-compatible', 'ollama'] as const;
+export const PROVIDER_IDS = ['nebius', 'google', 'openai', 'anthropic', 'openrouter', 'openai-compatible', 'ollama'] as const;
 export type ProviderId = (typeof PROVIDER_IDS)[number];
 
 export interface ProviderSettings {

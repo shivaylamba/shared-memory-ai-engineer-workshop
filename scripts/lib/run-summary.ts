@@ -11,7 +11,7 @@ export function printRunSummary(metadata: RunMetadata, result: RunResult, runDir
   const origin = metadata.origin === 'replay' ? c.yellow(`REPLAY of recording "${metadata.replayOf?.recording}" (no model was called)`) : c.green('LIVE');
   const lines: string[] = [
     `Origin       ${origin}`,
-    `Agent        ${metadata.agent.name} · ${metadata.model.provider ?? '?'}/${metadata.model.id ?? '?'}${metadata.interface === 'external' ? c.dim(' (reported by participant)') : ''}`,
+    `Agent        ${metadata.agent.name} · ${metadata.model.provider ?? '?'}/${metadata.model.id ?? '?'}${metadata.model.reportedBy === 'agent' ? c.dim(` (from the ${metadata.agent.name} session${metadata.controlled ? '; controlled' : ''})`) : metadata.interface === 'external' ? c.dim(' (reported by participant)') : ''}`,
     `Status       ${result.status}${result.error ? ` — ${result.error.message.slice(0, 80)}` : ''}`,
   ];
   if (result.error?.hint) lines.push(`Hint         ${c.yellow(result.error.hint)}`);

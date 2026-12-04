@@ -2,7 +2,7 @@
 title: Use the current PayGate v2 provider
 status: current
 category: decisions
-source: [docs/decisions/ADR-002-paygate-v2-adapter.md, src/integrations/index.ts, src/integrations/payment-provider.ts, src/integrations/legacy-paygate-adapter.ts]
+source: [/standards/decisions/ADR-002-paygate-v2-adapter.md, src/integrations/index.ts, src/integrations/payment-provider.ts, src/integrations/legacy-paygate-adapter.ts]
 verified_at: 2026-11-27
 tags: [payments, refunds, provider, paygate, adapter, deprecated]
 contributed_by: workshop-checkpoint
@@ -25,7 +25,7 @@ is superseded by ADR-002.
 - Ignore `docs/runbooks/refunds-manual-2023.md` for new code.
 
 ## Source
-- `docs/decisions/ADR-002-paygate-v2-adapter.md`
+- `/standards/decisions/ADR-002-paygate-v2-adapter.md`
 - `src/integrations/index.ts`
 - `src/integrations/payment-provider.ts`
 - `src/integrations/legacy-paygate-adapter.ts` (marked @deprecated)

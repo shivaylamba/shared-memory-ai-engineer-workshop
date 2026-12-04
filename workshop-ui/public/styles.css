@@ -2,7 +2,7 @@
  * Shared agent memory workshop dashboard.
  * Design notes: projector-first (18px base, high contrast, light by default), one typeface family
  * (Atkinson Hyperlegible Next for text, Atkinson Hyperlegible Mono for code and paths only).
- * The bold element is the proportional 75-minute session strip; memory moments in the trace are
+ * The bold element is the proportional 3.5-hour session strip; memory moments in the trace are
  * the only accent-coloured rows. Everything else stays quiet.
  */
 

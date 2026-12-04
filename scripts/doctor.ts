@@ -10,6 +10,7 @@ import { readWorkshopConfig } from './lib/env.ts';
 import { accessFor, clientFor, findBinary, LOCK, maintainerClient, ports, portInUse, readRemote, serverRunning } from './lib/openlore.ts';
 import { CORE_APP, EXERCISES_DIR, RECORDINGS_DIR, ROOT } from './lib/paths.ts';
 import { smokeTestProvider } from './lib/smoke.ts';
+import { opencodeModel, opencodeVersion } from './lib/opencode.ts';
 import { c, command, parseArgs, status } from './lib/ui.ts';
 
 /** Readiness check that validates only what the chosen participation path needs. */
@@ -20,7 +21,7 @@ const live = path !== 'replay';
 const blocking: string[] = [];
 const advice: string[] = [];
 
-const PATH_LABELS = { antigravity: 'Antigravity', harness: 'Harness (bring your own key)', external: 'Existing coding agent', replay: 'Offline replay' } as const;
+const PATH_LABELS = { opencode: 'OpenCode + open-weight models (Nebius)', harness: 'Workshop harness', external: 'Another coding agent', replay: 'Offline replay' } as const;
 
 console.log(`\n${c.bold('Workshop readiness')}\n`);
 
@@ -56,8 +57,18 @@ try {
 
 status('Participation mode', 'INFO', PATH_LABELS[path] + (config.agent && path !== 'harness' ? ` (${config.agent})` : ''));
 
-// Model provider: only the harness path needs credentials.
-if (path === 'harness') {
+// OpenCode (primary path): the binary, and the Nebius key it reads through {env:NEBIUS_API_KEY}.
+if (path === 'opencode' || (path === 'external' && config.agent === 'opencode')) {
+  const version = opencodeVersion();
+  if (version) status('OpenCode', 'PASS', `${version}; model tokenfactory/${opencodeModel()}`);
+  else {
+    status('OpenCode', 'FAIL', 'not found on PATH');
+    blocking.push('Install OpenCode: `npm install -g opencode-ai` (or see integrations/opencode/README.md), then open a new terminal');
+  }
+}
+
+// Model provider: the harness and OpenCode paths need a model key (OpenCode shares the harness's Nebius settings).
+if (path === 'harness' || path === 'opencode') {
   const { config: modelConfig, problems } = resolveModelConfig(process.env);
   if (problems.length > 0) {
     status('Model provider', 'FAIL', problems.map((p) => p.message).join('; '));
@@ -70,10 +81,11 @@ if (path === 'harness') {
       if (!smoke.ok) blocking.push('The live model check failed; use replay mode or another provider');
     } else advice.push(`${command('npm run doctor -- --live')} makes one tiny real model call to verify your key, model and quota.`);
   }
-  const usingGoogle = modelConfig?.provider.id === 'google';
-  status('Gemini API key', usingGoogle ? (problems.length === 0 ? 'PASS' : 'FAIL') : 'NOT REQUIRED', usingGoogle ? (problems.length === 0 ? 'set' : 'see Model provider above') : `provider is ${modelConfig?.provider.id ?? process.env.MODEL_PROVIDER}`);
+  if (path === 'opencode' && modelConfig && modelConfig.provider.id !== 'nebius') {
+    status('OpenCode model', 'WARN', `MODEL_PROVIDER is ${modelConfig.provider.id}; the generated opencode.json uses Nebius. Rerun npm run setup -- --path opencode`);
+  }
 } else {
-  status('Gemini API key', 'NOT REQUIRED', path === 'antigravity' ? 'Antigravity uses your Google account sign-in' : '');
+  status('Model key', 'NOT REQUIRED', path === 'external' ? 'your agent uses its own model access' : 'replay calls no model');
 }
 
 // OpenLore
@@ -149,7 +161,7 @@ else if (path === 'replay') {
   blocking.push('This copy of the workshop has no recordings. Ask the instructor for the recorded bundle, or pair with someone.');
 } else status('Replay recordings', 'WARN', 'none yet (instructor records them with `npm run record`)');
 
-if (path === 'antigravity' || path === 'external') {
+if (path === 'opencode' || path === 'external') {
   advice.push(`Exercises print a prompt and a workspace to open in your agent: ${command('npm run exercise -- 01')}`);
 }
 

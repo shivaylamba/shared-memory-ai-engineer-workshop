@@ -32,7 +32,7 @@ interface (`src/integrations/payment-provider.ts`).
 
 ## Cross-cutting rules
 
-These are recorded as ADRs in `docs/decisions/`:
+These are recorded as ADRs in `/standards/decisions/`:
 
 - ADR-001: money is integer paise
 - ADR-002: PayGate v2 through `createPaymentProvider()`; the v1 adapter is deprecated

@@ -8,7 +8,8 @@ export interface ToolContext {
   tracer: Tracer;
   /** OpenLore client; only present in conditions that have shared memory. */
   lore?: OpenLoreClient;
-  knowledgeRoot: string;
+  /** Doc sets the knowledge tools may consult, e.g. ['/standards', '/knowledge']. */
+  knowledgeRoots: string[];
   proposalsDocset: string;
   /** Pristine application used to validate knowledge `source` references. */
   pristineAppRoot: string;

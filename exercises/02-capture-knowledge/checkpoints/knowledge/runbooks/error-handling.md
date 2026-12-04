@@ -2,7 +2,7 @@
 title: Standard error responses
 status: current
 category: runbooks
-source: [docs/decisions/ADR-004-standard-error-envelope.md, src/utils/errors.ts, src/middleware/error-handler.ts]
+source: [/standards/decisions/ADR-004-standard-error-envelope.md, src/utils/errors.ts, src/middleware/error-handler.ts]
 verified_at: 2026-11-27
 tags: [errors, api, validation, refunds]
 contributed_by: workshop-checkpoint
@@ -25,6 +25,6 @@ Clients branch on stable codes. A single middleware keeps the format consistent.
 - Convert provider failures with `providerFailure(error, orderId)` from `payment-service.ts`.
 
 ## Source
-- `docs/decisions/ADR-004-standard-error-envelope.md`
+- `/standards/decisions/ADR-004-standard-error-envelope.md`
 - `src/utils/errors.ts`
 - `src/middleware/error-handler.ts`

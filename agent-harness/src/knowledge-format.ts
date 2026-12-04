@@ -1,5 +1,12 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/**
+ * Seed of the shared knowledge base. Notes may cite `/standards/...` documents (kept in OpenLore,
+ * not in the repository; see core-app/docs/README.md), which are checked against this folder.
+ */
+export const DEFAULT_STANDARDS_ROOT = fileURLToPath(new URL('../../openlore/seed-knowledge', import.meta.url));
 
 /**
  * Workshop-defined Markdown convention for shared knowledge notes. This is a
@@ -67,9 +74,10 @@ const SECRET_SHAPES = [/AIza[0-9A-Za-z_-]{20,}/, /\bAQ\.[0-9A-Za-z_-]{30,}/, /sk
 
 /**
  * Validates a proposed note. `appRoot` (optional) checks that every `source`
- * path exists in the application, so provenance can be verified.
+ * path exists in the application, or, for `/standards/...` paths, in the
+ * standards doc set, so provenance can be verified.
  */
-export function validateNote(markdown: string, options: { appRoot?: string } = {}): NoteIssue[] {
+export function validateNote(markdown: string, options: { appRoot?: string; standardsRoot?: string } = {}): NoteIssue[] {
   const issues: NoteIssue[] = [];
   const bytes = Buffer.byteLength(markdown, 'utf8');
   if (bytes > MAX_NOTE_BYTES) issues.push({ level: 'error', message: `note is ${bytes} bytes; keep it under ${MAX_NOTE_BYTES}` });
@@ -106,6 +114,10 @@ export function validateNote(markdown: string, options: { appRoot?: string } = {
     for (const source of asList(fm.source)) {
       const path = source.replace(/^`|`$/g, '').split('#')[0]!.trim();
       if (!path || /^https?:/.test(path)) continue;
+      if (path.startsWith('/standards/') && !path.includes('..')) {
+        if (!existsSync(join(options.standardsRoot ?? DEFAULT_STANDARDS_ROOT, path))) issues.push({ level: 'error', message: `source "${path}" does not exist in /standards` });
+        continue;
+      }
       if (path.includes('..') || path.startsWith('/') || !existsSync(join(options.appRoot, path))) {
         issues.push({ level: 'error', message: `source "${path}" does not exist in the application` });
       }

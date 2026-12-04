@@ -2,7 +2,7 @@
 title: Refund workflow and accounting
 status: current
 category: runbooks
-source: [docs/decisions/ADR-005-refund-accounting.md, docs/architecture/api.md, src/orders/order.ts, src/refunds/refund-service.ts]
+source: [/standards/decisions/ADR-005-refund-accounting.md, /standards/architecture/api.md, src/orders/order.ts, src/refunds/refund-service.ts]
 verified_at: 2026-11-27
 tags: [refunds, accounting, api, orders]
 contributed_by: workshop-checkpoint
@@ -11,7 +11,7 @@ contributed_by: workshop-checkpoint
 
 ## Decision
 `POST /api/orders/:orderId/refund` with `{ amount, idempotencyKey }` refunds part or all of a paid
-order and returns `201 { refund, order }` (contract in `docs/architecture/api.md`).
+order and returns `201 { refund, order }` (contract in `/standards/architecture/api.md`).
 
 ## Rationale
 Support needs partial and multi-step refunds without ever refunding more than was charged.
@@ -27,7 +27,7 @@ Support needs partial and multi-step refunds without ever refunding more than wa
   `src/refunds/refund-routes.ts` and wire dependencies in `src/app.ts`.
 
 ## Source
-- `docs/decisions/ADR-005-refund-accounting.md`
-- `docs/architecture/api.md`
+- `/standards/decisions/ADR-005-refund-accounting.md`
+- `/standards/architecture/api.md`
 - `src/orders/order.ts`
 - `src/refunds/refund-service.ts`
