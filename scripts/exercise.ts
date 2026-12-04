@@ -15,7 +15,7 @@ import { approvedNoteCount, HarnessRunError, runHarnessFromEnv } from './lib/har
 import { accessFor, readRemote, serverRunning } from './lib/openlore.ts';
 import { CORE_APP, EXERCISE_SLUGS, RECORDINGS_DIR, ROOT, RUNS_DIR, isAgentExercise, normaliseExerciseId, type AgentExerciseId, type ExerciseId } from './lib/paths.ts';
 import { runGuidedExercise } from './lib/guided.ts';
-import { printRunSummary } from './lib/run-summary.ts';
+import { printRunSummary, printStaleVerdict } from './lib/run-summary.ts';
 import { box, c, command, fail, heading, parseArgs } from './lib/ui.ts';
 import { runEvaluate } from './evaluate.ts';
 
@@ -88,6 +88,7 @@ async function runHarness(exercise: AgentExerciseId): Promise<void> {
     throw error;
   }
   printRunSummary(outcome.metadata, outcome.result, outcome.runDir);
+  if (label === 'stale-memory') printStaleVerdict(outcome.result);
   if (condition === 'capture') {
     nextSteps([
       `Review the proposals (you are the maintainer): ${command('npm run lore:review')}`,
@@ -98,7 +99,7 @@ async function runHarness(exercise: AgentExerciseId): Promise<void> {
     nextSteps([
       `Inspect the trace: ${command('npm run inspect -- latest')}`,
       `Workspace: ${relative(ROOT, outcome.workspace)}  ·  patch: ${relative(ROOT, join(outcome.runDir, 'patch.diff'))}`,
-      exercise === '01' ? `Next exercise: ${command('npm run exercise -- 02')}` : label === 'stale-memory' ? `Back to Exercise 04: ${command('npm run lore:drift')}` : `Next: ${command('npm run exercise -- 04')} · compare now: ${command('npm run exercise -- 06')}`,
+      exercise === '01' ? `Next exercise: ${command('npm run exercise -- 02')}` : label === 'stale-memory' ? `Back to Exercise 04, step E: ${command('npm run exercise -- 04')} prints the retire command` : `Next: ${command('npm run exercise -- 04')} · compare now: ${command('npm run exercise -- 06')}`,
     ]);
   }
 }

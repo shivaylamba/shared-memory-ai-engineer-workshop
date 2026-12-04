@@ -31,3 +31,19 @@ export function printRunSummary(metadata: RunMetadata, result: RunResult, runDir
   lines.push(`Artifacts    ${relative(ROOT, runDir) || runDir}`);
   box(`Run ${metadata.runId}`, lines);
 }
+
+/** The stale note Exercise 04 injects (`npm run stale-demo -- on`). */
+export const STALE_NOTE = '/knowledge/decisions/payment-provider.md';
+
+/**
+ * Exercise 04, step D: did the fresh session read the stale note, and did it follow it?
+ * Measured from the run's knowledge reads and the hidden "current adapter" check.
+ */
+export function printStaleVerdict(result: RunResult): void {
+  const read = (result.knowledge?.read ?? []).includes(STALE_NOTE);
+  const adapter = result.correctness?.checks.find((check) => check.id === 'current-adapter');
+  console.log(c.bold('Stale note'));
+  console.log(`  Read ${STALE_NOTE}?  ${read ? c.yellow('yes') : c.green('no')}${read ? '' : c.dim('  (it chose other documents: a valid outcome, see the Exercise 04 README; the trust question stays open)')}`);
+  if (adapter) console.log(`  Used the current PayGate v2 adapter?  ${adapter.passed ? c.green('yes') : c.red('no: it followed the stale advice')}`);
+  if (read && adapter?.passed) console.log(c.dim('  It read the stale note and still did the right thing: look for where it checked the code or /standards (npm run inspect -- latest --trace).'));
+}

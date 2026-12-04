@@ -24,8 +24,9 @@ hierarchy.
 - `payments-dev` reads `/teams/payments/paygate-v1-shutdown.md`.
 - `opencode-reader` gets `/teams: No such file or directory`. The doc set does not exist for that
   identity, so its name does not leak either.
-- `npm run opencode -- 03 --identity opencode-payments` starts an agent that can use the private
-  notes but still cannot publish.
+- `npm run opencode -- notes --identity opencode-payments` asks an agent about PayGate v1 with
+  access to the private notes; `--identity opencode-reader` asks the same question without it.
+  Only the first answer can mention the shutdown date. Neither agent can publish.
 
 ## C. Agents propose, people approve
 

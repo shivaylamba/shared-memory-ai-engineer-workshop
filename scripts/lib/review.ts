@@ -76,7 +76,7 @@ export async function loadProposals(lore: OpenLoreClient): Promise<Proposal[]> {
       slug: file.replace(/\.md$/, ''),
       path,
       content,
-      issues: validateNote(content, { appRoot: CORE_APP }),
+      issues: [...validateNote(content, { appRoot: CORE_APP }), ...(await restatedStandards(lore, content))],
       proposedBy: authors.join(', ') || 'unknown',
       category,
       target,
@@ -84,6 +84,45 @@ export async function loadProposals(lore: OpenLoreClient): Promise<Proposal[]> {
     });
   }
   return proposals;
+}
+
+/** Notes above this share of a cited standard's word 5-grams mostly repeat it (measured: 52-71% for restatements, at most 21% for notes that add repo guidance). */
+export const RESTATEMENT_THRESHOLD = 0.4;
+
+function wordGrams(text: string, n = 5): Set<string> {
+  const words = text.toLowerCase().replace(/[`*_#>\[\]()|-]/g, ' ').split(/\s+/).filter(Boolean);
+  const grams = new Set<string>();
+  for (let i = 0; i + n <= words.length; i++) grams.add(words.slice(i, i + n).join(' '));
+  return grams;
+}
+
+/** The share of the standard's word 5-grams that also appear in the note (0 to 1). */
+export function restatementShare(note: string, standard: string): number {
+  const fromStandard = wordGrams(standard);
+  if (fromStandard.size === 0) return 0;
+  const inNote = wordGrams(note);
+  let shared = 0;
+  for (const gram of fromStandard) if (inNote.has(gram)) shared++;
+  return shared / fromStandard.size;
+}
+
+/**
+ * Warnings for notes that repeat a /standards document they cite. The drift rule keeps
+ * architecture and standards in one place; a copy in /knowledge goes stale on its own.
+ */
+export async function restatedStandards(lore: OpenLoreClient, content: string): Promise<NoteIssue[]> {
+  const cited = [...new Set([...content.matchAll(/\/standards\/[\w./-]+\.md/g)].map((m) => m[0]))];
+  const issues: NoteIssue[] = [];
+  for (const path of cited) {
+    if (path.includes('..')) continue;
+    const standard = await lore.exec(`cat ${shellQuote(path)}`);
+    if (standard.exitCode !== 0) continue;
+    const share = restatementShare(content, standard.stdout);
+    if (share > RESTATEMENT_THRESHOLD) {
+      issues.push({ level: 'warning', message: `repeats much of ${path} (${Math.round(share * 100)}%); link to it and keep only what it does not say` });
+    }
+  }
+  return issues;
 }
 
 export async function listApprovedKnowledge(lore: OpenLoreClient): Promise<KnowledgeDoc[]> {

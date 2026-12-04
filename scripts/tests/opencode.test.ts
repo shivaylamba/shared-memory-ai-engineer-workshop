@@ -86,3 +86,14 @@ describe('OpenCode session → workshop trace', () => {
     expect(metrics.values.testRuns).toBe(1);
   });
 });
+
+describe('start commands per path', () => {
+  it('sends OpenCode participants to npm run opencode for the agent exercises only', async () => {
+    const { startCommand } = await import('../lib/env.ts');
+    expect(startCommand('01', { path: 'opencode', agent: 'opencode' })).toBe('npm run opencode -- 01');
+    expect(startCommand('03', { path: 'opencode', agent: 'opencode' })).toBe('npm run opencode -- 03');
+    expect(startCommand('04', { path: 'opencode', agent: 'opencode' })).toBe('npm run exercise -- 04');
+    expect(startCommand('01', { path: 'harness' })).toBe('npm run exercise -- 01');
+    expect(startCommand('01', { path: 'external', agent: 'claude-code' })).toBe('npm run exercise -- 01');
+  });
+});

@@ -1,4 +1,7 @@
-# Path C: Codex
+# Alternate: Codex
+
+The primary path for AI Engineer Sydney is [OpenCode](../opencode/README.md). Codex is an
+alternate: use it with its own model access (`npm run setup -- --path external --agent codex`).
 
 ## Verified against the Codex and OpenLore docs
 
@@ -29,4 +32,7 @@ Save with `npm run collect -- 03 --agent codex --model "<model>"`.
 
 **Baseline:** `codex mcp list` must not show an `openlore` server (remove one added with `codex mcp add`).
 
-**Not verified here:** Codex was not available in the build environment. Rehearse once before the event.
+**Not verified end to end:** rehearse once before the event.
+
+What is measured: correctness, regression, and OpenLore reads from the event log for `codex-reader`.
+Tokens and tool calls are unavailable, and runs are labelled *not controlled*.

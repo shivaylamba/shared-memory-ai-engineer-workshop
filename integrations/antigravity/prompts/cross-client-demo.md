@@ -1,4 +1,4 @@
-# Cross-client demo prompt (presenter, minutes 65-70)
+# Cross-client demo prompt (presenter, optional)
 
 Prepare a read-only workspace first: `npm run exercise -- 03 --mode external --agent antigravity`.
 Open it in a NEW Antigravity conversation and paste:

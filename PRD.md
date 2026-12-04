@@ -1,79 +1,83 @@
-# PRD: Beyond the Context Window: Building Shared Agent Memory with Gemini
+# PRD: Beyond the Context Window (AI Engineer Sydney edition)
 
-Single source of truth for the workshop's requirements. It consolidates the original handoff brief
-and the **multi-provider, agent-agnostic update**; where they conflict, the update wins. Status
-columns reflect what is implemented and verified in this repository (details:
-[docs/VERIFICATION.md](docs/VERIFICATION.md)).
+Requirements for the workshop. Status columns reflect what is implemented and verified in this
+repository (details: [docs/VERIFICATION.md](docs/VERIFICATION.md)).
 
 ## 1. Context
 
-- **Event:** Build with Gemini, Noida. **75 minutes.** Adapted from a 3.5-hour AI Engineer Sydney
-  workshop that used OpenLore.
-- **Philosophy:** Gemini-first, not Gemini-exclusive. We cannot assume a Gemini key, Antigravity, a
-  paid subscription, a particular provider, or quota.
+- **Event:** AI Engineer Sydney. Tuesday 9 December 2026, 1:30–5:00 PM AEDT. **3.5 hours**, paid
+  session, 25–30 attendees.
+- **History:** imported from a 75-minute edition (Gemini and Antigravity) and extended: two new
+  guided exercises (memory lifecycle; access and review), a concept block, and an open-weight model
+  path.
+- **Primary path:** OpenCode with open-weight models on Nebius Token Factory. Claude Code, Codex,
+  other MCP agents, the built-in harness and offline replay are alternates.
 - **Core message:** durable project knowledge belongs to the project and its team, not to one model,
-  agent or conversation. OpenLore makes it portable across agents.
-- **Pedagogy:** Faris Aziz's [nextjs-architecture-workshop](https://github.com/farisaziz12/nextjs-architecture-workshop):
-  README-driven, numbered exercises, solutions, simple commands.
+  agent or conversation. OpenLore makes it shareable across agents, with access control,
+  provenance and review.
+- **Pedagogy:** README-driven, numbered exercises with solutions and simple commands, in the style
+  of [nextjs-architecture-workshop](https://github.com/farisaziz12/nextjs-architecture-workshop).
 
-## 2. Public abstract
+## 2. Audience
+
+- Mostly working engineers sent by their companies. Comfortable with a terminal, Git and Node.js.
+- Many already use a coding agent; fewer have run shared agent memory.
+- Team sizes and industries vary; the session opens with show-of-hands questions to tailor
+  examples ([docs/AUDIENCE.md](docs/AUDIENCE.md)).
+- Some work in regulated industries, where access control and provenance matter most.
+
+## 3. Public abstract (working copy)
 
 Your coding agent learns how a project works, only for the next session to repeat the same
 investigation. Another agent misses an architectural decision, follows outdated instructions or
-cannot access knowledge held in a different tool. Increasing the context window alone does not
-solve these problems.
+cannot reach knowledge held in a different tool. A larger context window alone does not solve
+these problems.
 
-In this 75-minute hands-on workshop, you'll explore how to build a shared memory layer for AI agents
-using Google Gemini, Antigravity and OpenLore, an open-source knowledge repository for AI agents.
+In this 3.5-hour hands-on workshop you will connect coding agents to shared project knowledge with
+OpenLore, an open-source knowledge server for AI agents, using OpenCode and open-weight models.
+Starting from a small TypeScript payments app, you will run a task without shared memory, capture
+project knowledge with one agent, review it, and reuse it from a fresh agent. You will then keep
+that knowledge honest (provenance, stale and conflicting notes), control who can read and write
+what, and measure whether shared memory helped.
 
-Starting with a supplied software project, you'll run an engineering task without shared memory,
-capture relevant architectural decisions and project knowledge, and make that knowledge available
-across agent sessions and tools. You'll explore how Gemini-powered agents, and other agents, can
-retrieve and reuse persistent knowledge without relying on previous conversation history.
+**What you'll need:** a laptop with Node.js 22.18+, Git and a terminal. A Nebius Token Factory API
+key for the main path; other providers, your own MCP coding agent, or offline replay also work.
 
-You'll then compare agent behaviour with and without shared memory, examining task correctness,
-context consumption and repeated codebase exploration. We'll also discuss knowledge freshness,
-access controls and deciding what agents should remember.
+The event page text is authoritative; this copy is for planning.
 
-**Who it's for:** developers and AI enthusiasts interested in coding agents, multi-agent
-applications or persistent agent memory. Basic programming knowledge helps. No prior experience
-with agent memory is required.
+## 4. Participation paths
 
-**What you'll need:** a laptop with Node.js 22.18+. Then one of: Google Antigravity (signed in with
-your Google account; no API key needed), an API key for Gemini or another supported provider, an
-existing MCP-capable coding agent, or nothing at all (offline replay). No paid subscription is
-required; free-tier availability and quotas vary.
+| Path | Interface | Model access | OpenLore | Status |
+|---|---|---|---|---|
+| `opencode` (default) | OpenCode CLI (`npm install -g opencode-ai`) | Nebius Token Factory (`NEBIUS_API_KEY`), default `Qwen/Qwen3.8-27B` | Remote MCP in a generated `opencode.json`; token from the environment | ✅ Verified end to end with OpenCode 1.19.6 (dry run, 4 Dec 2026) |
+| `harness` | Built-in workshop agent (Vercel AI SDK) | `nebius` (default), `google`, `openai`, `anthropic`, `openrouter`, `openai-compatible`, `ollama` | Built-in MCP client | ✅ Nebius live (Qwen3.8-27B, temperature 0.6) · Google live (earlier edition) · others: mock-API or config tests |
+| `external` | Claude Code, Codex, Antigravity, any MCP agent | The agent's own | Agent-specific MCP config per workspace | ✅ Claude Code live (Exercise 03, 10/10) · ⏳ Codex, Antigravity live runs |
+| `replay` | Recorded runs, no model calls | None | Recorded snapshots | ✅ Works offline · recordings made with Nebius (Qwen3.8-27B) |
 
-## 3. Participation paths
+`npm run setup` asks for the path and stores it in `.workshop/config.json`; `WORKSHOP_MODE` in
+`.env` overrides it. All paths use the same app snapshot, prompts, tests, hidden grader and run
+artifacts. See [docs/CHOOSE_YOUR_PATH.md](docs/CHOOSE_YOUR_PATH.md) and
+[docs/PROVIDERS.md](docs/PROVIDERS.md).
 
-| Path | Interface | Model access | OpenLore | Harness needed? | Status |
-|---|---|---|---|---|---|
-| A | Google Antigravity | Google account sign-in (no API key) | MCP via `<ws>/.agents/mcp_config.json` | No | Implemented per official docs; **live verification pending** (no Antigravity in the build environment) |
-| B | Workshop harness (Vercel AI SDK) | Gemini (default), OpenAI, Anthropic, OpenRouter, OpenAI-compatible, Ollama | MCP (built-in client) | Yes | Implemented; core adapters tested against API-shaped mocks; **live smoke tests pending** (no keys in the build environment) |
-| C | Claude Code, Codex, other MCP agents | Agent's own | MCP (`.mcp.json` with `${OPENLORE_TOKEN}`; `.codex/config.toml` with `bearer_token_env_var`; generic header) | No | Implemented per official docs; **live verification pending** |
-| D | Offline replay | None | Recorded snapshots | No | Implemented and tested with labelled synthetic fixtures; **genuine recordings pending** (`npm run record`) |
+## 5. Architecture
 
-All paths use the same ShopFlow snapshot, prompts ([`exercises/shared`](exercises/shared) +
-`task.md`), tests, hidden grader and artifact format. The harness is never required between external
-agents and OpenLore. Antigravity credentials are never read or reused.
+1. **Participant interfaces:** OpenCode · harness · external MCP agents · replay.
+2. **Model providers:** Nebius Token Factory first; the harness provider registry
+   (`agent-harness/src/providers/`) covers the others. Only the selected provider needs a key.
+3. **Shared knowledge:** OpenLore 0.8.0 (pinned, SHA-256 verified), real MCP over Streamable HTTP.
+   Doc sets `/standards`, `/knowledge`, `/proposals` (inbox), `/teams/payments`. Per-identity,
+   short-lived tokens. Review and lifecycle are workshop code on OpenLore primitives
+   ([docs/OPENLORE_VERSIONS.md](docs/OPENLORE_VERSIONS.md)).
+4. **Common app and evaluation:** `core-app/` snapshot → fresh workspace → visible tests + hidden
+   grader → `runs/<id>/`.
 
-## 4. Architecture
+Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Concepts: [docs/CONCEPTS.md](docs/CONCEPTS.md).
 
-1. **Participant interfaces:** Antigravity · harness · external MCP agents · replay runner
-2. **Model providers:** AI SDK provider registry (`agent-harness/src/providers/`); only the selected
-   provider needs a credential; no model IDs outside the provider files
-3. **Shared knowledge:** OpenLore 0.8.0 (pinned, SHA-256 verified), real MCP and HTTP. Docsets
-   `/knowledge` (approved) and `/proposals` (inbox); per-agent `-capture` and `-reader` identities;
-   tokens required
-4. **Common app and evaluation:** `core-app/` snapshot → fresh workspace → sandboxed visible tests +
-   hidden grader → `runs/<id>/`
+## 6. Sample application: ShopFlow
 
-Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
-## 5. Sample application: ShopFlow
-
-A TypeScript payments backend with in-memory data and a deterministic mock gateway (PayGate v2
-current, v1 deprecated). Five constraints are discoverable in code and docs in every condition:
+A TypeScript payments backend with in-memory data and a deterministic mock payment provider (PayGate
+v2 current, v1 deprecated). Five constraints are discoverable in code and standards in every
+condition:
 
 1. integer paise (ADR-001)
 2. refunds never exceed the refundable amount (ADR-005)
@@ -81,76 +85,91 @@ current, v1 deprecated). Five constraints are discoverable in code and docs in e
 4. current adapter only (ADR-002)
 5. standardized errors (ADR-004)
 
-A 2023 runbook recommends the deprecated adapter, for realism. Task:
-`POST /api/orders/:orderId/refund` with `{"amount":15000,"idempotencyKey":"refund-request-001"}`.
+The app follows the drift rule: package READMEs and runbooks are in the repo; architecture, ADRs
+and engineering standards are in OpenLore `/standards`. A 2023 runbook recommends the deprecated
+adapter, for realism.
 
-**Ten hidden checks:** full refund, partial refund, invalid amounts, excessive amount, unknown order,
-idempotent retry, cumulative accounting, current adapter, standardized errors, provider failure.
-Plus regression tests from the **original** visible suite.
+Task: `POST /api/orders/:orderId/refund` with `{"amount":15000,"idempotencyKey":"refund-request-001"}`.
+Ten hidden checks, plus regression tests from the original visible suite.
 
-## 6. Exercises (unchanged use case)
+## 7. Agenda and exercises
 
-| # | Exercise | Time | Common prompt | Paths |
-|---|---|---|---|---|
-| 01 | The Amnesiac Agent | 12 | Implement refunds (baseline, no OpenLore) | harness · external · replay |
-| 02 | Teach an Agent to Remember | 15 | Capture decisions as notes → inbox → human review | harness · external · replay + checkpoint |
-| 03 | Share Knowledge Across Agents | 15 | Same prompt as 01, fresh session, read-only `/knowledge` | harness · external · replay |
-| 04 | Does Memory Actually Help? | 15 | Experiments A and B | all |
+| Time | Block | Exercise | Minutes |
+|---|---|---|---|
+| 1:30–1:45 | Memory loss across coding sessions (instructor demo in OpenCode); show of hands | | |
+| 1:45–2:05 | Concepts | | |
+| 2:05–2:35 | Setup, UI checkpoint | 01 The Amnesiac Agent | 15 |
+| 2:35–3:05 | Connect two agents to shared project knowledge | 02 Teach an Agent to Remember · 03 Share Knowledge Across Agents | 15 + 15 |
+| 3:05–3:20 | Break (unblock setup) | | |
+| 3:20–3:45 | Memory lifecycle: retrieval, provenance, stale and conflicting knowledge | 04 Keep Memory Honest (guided) | 25 |
+| 3:45–4:15 | Access controls, private notes, review of proposed updates | 05 Who Can Remember What (guided) | 30 |
+| 4:15–4:45 | Evaluate fresh sessions with and without memory | 06 Does Memory Actually Help? | 30 |
+| 4:45–5:00 | Wrap-up, Q&A, feedback reminder | | |
 
-Commands: `npm run exercise -- NN [--mode harness|external|replay] [--agent …]`,
-`npm run collect -- NN` (external), `npm run solution -- NN`, `npm run checkpoint -- NN`,
-`npm run reset -- NN`.
+Commands: `npm run opencode -- 01|02|03|05 [--headless]`, `npm run exercise -- NN [--mode …]`,
+`npm run collect -- NN`, `npm run solution -- NN`, `npm run checkpoint -- NN`, `npm run reset -- NN`.
 
-## 7. Evaluation
+## 8. Evaluation
 
-- **Experiment A, controlled memory comparison (primary):** the same harness, provider, model,
-  snapshot, task prompt, generation settings, budgets and harness version, with and without OpenLore.
-  Measures correctness, regression, constraints, input and output tokens (provider-reported),
-  exploration, knowledge retrieval and time. Anything else is labelled *not controlled*.
-- **Experiment B, cross-agent portability:** producer identities from OpenLore provenance; consumer
-  runs of any agent or model. No performance attribution.
-- External agents: tokens and tool calls are unavailable (never estimated). Knowledge reads come from
-  OpenLore's event log for the agent's identity.
-- Capture cost is reported separately. One pair of runs is a demonstration, not a benchmark.
+- **Controlled comparison (primary):** the same interface, provider, model, snapshot, task prompt,
+  budgets and agent version, with and without OpenLore. An OpenCode run counts as controlled only
+  when the workshop prompt was the session's only message. Anything else is labelled *not
+  controlled*.
+- **Measures:** correctness (hidden checks, regressions, constraints), input and output tokens,
+  model requests, exploration (file reads, bytes, searches), knowledge read, elapsed time, and the
+  capture run's cost.
+- **Portability:** producers from OpenLore provenance, consumers of any agent or model. No
+  performance attribution.
+- One pair of runs is a demonstration, not a benchmark.
 
-## 8. Non-goals
+Instructor dry run (OpenCode, Qwen3.8-27B): file reads 57 → 25, input tokens 741,047 → 556,509,
+10/10 in both conditions; capture cost 763,064 input tokens.
 
-A custom vector database or OpenLore replacement; a production agent platform; multi-tenant hosting;
-complex auth exercises; mandatory dashboards; paid subscriptions; duplicating the workshop per
-provider or agent.
+## 9. Non-goals
 
-## 9. Priorities and status
+- A custom vector database or an OpenLore replacement
+- A production agent platform or multi-tenant hosting
+- A benchmark of models or memory products
+- Comparisons with other memory tools beyond a fair, qualitative description
+- Product roadmap content
+- Duplicating the workshop per provider or agent
+
+## 10. Success measures
+
+| Measure | Target |
+|---|---|
+| UI checkpoint | Nearly everyone has the OpenLore dashboard open by 2:35; the rest are on replay |
+| Live completion | Most attendees complete Exercises 01–03 live; everyone completes them live or by replay |
+| Guided exercises | Everyone sees a drift report, a retire, the access matrix and a diff review (live or on the projector) |
+| Evaluation | Each attendee can state a result from measured values only, and whether the pair was controlled |
+| Blocked time | No one blocked for more than 10 minutes without a fallback |
+| Timing | Each block ends within its slot in rehearsal and on the day |
+| Feedback | AI Engineer post-session feedback form; read it before the next run |
+
+## 11. Priorities and status
 
 | Priority | Feature | Status |
 |---|---|---|
-| P0 | Faris-style README-driven workshop, four exercises, solutions | ✅ |
-| P0 | ShopFlow and deterministic tests; hidden grader validated by mutation tests | ✅ |
+| P0 | Six exercises with READMEs and solutions | ✅ |
+| P0 | OpenCode path with Nebius models | ✅ |
 | P0 | Real OpenLore integration (integration tests against the pinned binary) | ✅ |
-| P0 | Gemini-first multi-provider harness (Google, OpenAI, Anthropic) | ✅ Google live on a free-tier key (macOS) · OpenAI and Anthropic: mock-API tests only |
-| P0 | Direct Antigravity path | ✅ implemented per docs · ⏳ live verification |
-| P0 | Interactive setup + path-aware doctor | ✅ |
-| P0 | Generic external-agent path (`--mode external`, `collect`) | ✅ |
-| P0 | Offline replay | ✅ with genuine recordings (Gemini 3.5 Flash-Lite, 27 Nov 2026) |
-| P0 | Common evaluation (Experiments A and B), instructor runbook | ✅ |
-| P1 | Claude Code and Codex guides | ✅ Claude Code live (headless, Exercise 03, 10/10) · ⏳ Codex: the ChatGPT-plan account could not use the configured default model; isolated retry prepared (`--ignore-user-config`) |
-| P1 | OpenRouter and OpenAI-compatible providers | ✅ config-level tests |
-| P1 | Cross-device pairing (`npm run lore:pair`) | ✅ tested on one host |
-| P1 | Visual dashboard (`npm run ui`), static browser replay (`npm run ui:static`) | ✅ built after the CLI; security and build tests; browser E2E with a scripted test double · ✅ static page built from the genuine recordings |
-| P2 | Ollama | ✅ via OpenAI-compatible endpoint, untested live |
-| P2 | Hosted multi-tenant OpenLore, advanced ACLs, repeated-run benchmark | Documented in POST_WORKSHOP |
+| P0 | Review (inbox → maintainer → `/knowledge`), diff review of updates | ✅ workshop code on OpenLore 0.8.0 |
+| P0 | Drift check and retire | ✅ workshop code on OpenLore 0.8.0 |
+| P0 | Doc sets and identities, access matrix | ✅ |
+| P0 | UI checkpoint (`npm run lore:ui`) | ✅ verified with a virtual authenticator |
+| P0 | Offline replay and static replay page | ✅ · ⏳ re-record with Nebius, rebuild with `npm run ui:static` |
+| P0 | Installers | ✅ Linux · ⏳ test on Mac and real Windows (`install-openlore.ps1` untested) |
+| P1 | Claude Code and Codex guides | ✅ Claude Code live · ⏳ Codex live |
+| P1 | Shared server (`npm run lore:pair`) | ✅ tested on one host · ⏳ hosted server for the demo |
+| P1 | Workshop dashboard (`npm run ui`) | ✅ |
+| P2 | Ollama and other providers in the harness | Config tests only |
 
-## 10. Definition of done
+## 12. Open decisions
 
-| Criterion | Status |
-|---|---|
-| Antigravity participants complete it without a Gemini key | ⏳ instructions and config implemented; not installed on the test Mac, so not run live |
-| Non-Gemini key participants complete it | ⏳ OpenAI and Anthropic adapters pass mock-API tests; needs `npm run smoke` with real keys |
-| External agents don't need the harness | ✅ (flow verified with scripted MCP clients standing in for the agents) |
-| Replay works without live model access | ✅ genuine recordings included and replayed offline |
-| Same app, tasks and tests for every path | ✅ |
-| Real OpenLore knowledge created, retrieved and reused across sessions | ✅ (integration tests + E2E) |
-| ≥ 1 cross-agent portability demonstration verified | ✅ notes written by the Gemini harness, reviewed, then used by a real Claude Code session (Opus 5.5) in a fresh Exercise 03 workspace: 10/10 |
-| Controlled comparisons use consistent configurations | ✅ enforced in `evaluation/compare.ts` |
-| External-agent limitations documented | ✅ |
-| Commands, checkpoints and solutions work | ✅ |
-| Fits 75 minutes | ⏳ requires rehearsal |
+| Decision | Options | Default if not decided |
+|---|---|---|
+| OpenLore version | 0.8.0 (pinned) or a 0.10 release candidate with native review; decide by about 6 December | Stay on 0.8.0 |
+| Shared-server team exercise | (a) team exercise on a hosted server, (b) skip, (c) short instructor-led demo on a hosted server | (c), see [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md#optional-shared-server-team-demo) |
+| Roadmap content | Whether any roadmap can be shown publicly | Show none |
+| "Who am I" doc | Use it on the shared server, or skip | Skip unless the shared-server demo runs |
+| Nebius access for attendees | Own keys, or keys provided for the session; rate limits for 30 concurrent users | Own keys; replay as the fallback |

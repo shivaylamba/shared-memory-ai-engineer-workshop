@@ -1,6 +1,7 @@
-# Path C: Claude Code
+# Alternate: Claude Code
 
-Use Claude Code with its own model access. The workshop prepares clean workspaces and project-scoped
+The primary path for AI Engineer Sydney is [OpenCode](../opencode/README.md). Claude Code is an
+alternate: use it with its own model access (`npm run setup -- --path external --agent claude-code`). The workshop prepares clean workspaces and project-scoped
 MCP configuration, and grades results with the same tests.
 
 ## Verified against the Claude Code docs
@@ -30,5 +31,5 @@ Save the result: `npm run collect -- 03 --agent claude-code --model "<model>"`.
 
 ## What is measured
 
-Correctness, regression, and OpenLore reads and searches (from OpenLore's event log for
-`claude-code-reader`). Tokens and tool calls are unavailable. Runs are labelled *not controlled*.
+Correctness, regression, and OpenLore reads and searches of `/standards` and `/knowledge` (from
+OpenLore's event log for `claude-code-reader`). Tokens and tool calls are unavailable. Runs are labelled *not controlled*.

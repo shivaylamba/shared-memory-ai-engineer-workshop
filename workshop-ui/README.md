@@ -13,18 +13,18 @@ knowledge and comparisons in a browser, sized for a projector.
 
 ## Live dashboard (`npm run ui`)
 
-- **Session**: the 75-minute agenda, each exercise with its latest run, and whether this laptop is
+- **Session**: the 3.5-hour agenda, each exercise with its latest run, and whether this laptop is
   ready (participation path, model provider, OpenLore, recordings).
-- **Exercise 01–03**: choose how to run it (workshop harness, a recording, or your own agent). A
+- **Exercise 01–03**: choose how to run it (OpenCode, the workshop harness, a recording, or another agent). A
   harness run streams each model step as it happens: files read, shared notes searched and read
   (highlighted), files written, test results, and tokens per request. When it finishes you see
   the hidden checks, the architectural constraints, the agent's final message and the diff.
-  For your own agent (Antigravity, Claude Code, Codex, any MCP agent), the dashboard prepares the
+  For your own agent (OpenCode, Claude Code, Codex, Antigravity, any MCP agent), the dashboard prepares the
   clean folder and prompt. When the agent is done, it grades and saves the result.
-- **Knowledge**: the review inbox and the approved notes. Each proposal shows its format check,
+- **Knowledge** (Exercises 02, 04 and 05): the review inbox and the approved notes. Each proposal shows its format check,
   sources and target. **Publish** and **Reject** both ask for confirmation. Approved notes show
   their author, reviewer and OpenLore history.
-- **Compare**: Experiment A (baseline against shared memory, with the comparability check first)
+- **Compare** (Exercise 06): Experiment A (baseline against shared memory, with the comparability check first)
   and Experiment B (who wrote each note and which fresh sessions used it). Values that were not
   reported or could not be observed show as "unavailable". Nothing is estimated.
 

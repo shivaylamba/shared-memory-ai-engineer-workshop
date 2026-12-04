@@ -16,8 +16,8 @@ Configure your agent with:
 | Header | `Authorization: Bearer <token>` |
 | Token | `npm run -s lore:token -- generic read` (Exercise 03) or `... generic capture` (Exercise 02) |
 
-Useful commands inside `lore_bash`: `lore meta /knowledge`, `grep -rn -i <word> /knowledge`,
-`cat /knowledge/<path>.md`. To publish a proposal (Exercise 02):
+Useful commands inside `lore_bash`: `ls -R /standards`, `lore meta /knowledge`,
+`grep -rn -i <word> /standards /knowledge`, `cat /standards/<path>.md`, `cat /knowledge/<path>.md`. To publish a proposal (Exercise 02):
 `cat <<'EOF_NOTE' | publish /proposals/<slug>.md … EOF_NOTE`.
 
 No MCP support? Any HTTP client can use OpenLore's JSON API:

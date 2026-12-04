@@ -6,7 +6,7 @@ import { resolveModelConfig } from '../agent-harness/src/providers/index.ts';
 import { availableRecordings } from '../evaluation/recordings.ts';
 import { runNodeTests } from '../evaluation/sandbox/run-node-tests.ts';
 import { hashSnapshot } from '../evaluation/snapshot.ts';
-import { readWorkshopConfig } from './lib/env.ts';
+import { readWorkshopConfig, startCommand } from './lib/env.ts';
 import { accessFor, clientFor, findBinary, LOCK, localEndpoint, maintainerClient, ports, portInUse, readRemote, serverRunning } from './lib/openlore.ts';
 import { CORE_APP, EXERCISES_DIR, RECORDINGS_DIR, ROOT } from './lib/paths.ts';
 import { smokeTestProvider } from './lib/smoke.ts';
@@ -20,6 +20,8 @@ const path = config.path;
 const live = path !== 'replay';
 const blocking: string[] = [];
 const advice: string[] = [];
+// The setup checkpoint (start OpenLore, open its dashboard) comes before Exercise 01.
+const checkpoint: string[] = [];
 
 const PATH_LABELS = { opencode: 'OpenCode + open-weight models (Nebius)', harness: 'Workshop harness', external: 'Another coding agent', replay: 'Offline replay' } as const;
 
@@ -128,7 +130,7 @@ if (live) {
         if (passkeys > 0) status('OpenLore dashboard', 'PASS', `passkey registered; ${localEndpoint()}/dashboard/`);
         else if (passkeys === 0) {
           status('OpenLore dashboard', 'WARN', 'not opened yet (no passkey registered)');
-          advice.push(`Open the OpenLore dashboard (setup checkpoint): ${command('npm run lore:ui')}`);
+          checkpoint.push(`${command('npm run lore:ui')}   open the dashboard, register a passkey, and find ADR-002 under Files → standards → decisions`);
         }
       }
       else {
@@ -141,8 +143,9 @@ if (live) {
     }
   } else {
     const busy = (await portInUse(ports().http)) ? ` (port ${ports().http} is busy: another process?)` : '';
-    status('OpenLore connection', 'WARN', `not running${busy}; needed from Exercise 02`);
-    advice.push(`Start the knowledge server before Exercise 02: ${command('npm run lore:start')}`);
+    status('OpenLore connection', 'WARN', `not running${busy}; part of setup (Exercise 01 runs without it, 02–06 need it)`);
+    checkpoint.push(`${command('npm run lore:start')}   start the knowledge server and keep it running`);
+    checkpoint.push(`${command('npm run lore:ui')}   open the dashboard, register a passkey, and find ADR-002 under Files → standards → decisions`);
   }
 } else {
   status('OpenLore', 'NOT REQUIRED', 'replay uses recorded knowledge snapshots');
@@ -172,13 +175,18 @@ else if (path === 'replay') {
   blocking.push('This copy of the workshop has no recordings. Ask the instructor for the recorded bundle, or pair with someone.');
 } else status('Replay recordings', 'WARN', 'none yet (instructor records them with `npm run record`)');
 
-if (path === 'opencode' || path === 'external') {
+if (path === 'external') {
   advice.push(`Exercises print a prompt and a workspace to open in your agent: ${command('npm run exercise -- 01')}`);
 }
 
 console.log('');
-if (blocking.length === 0) console.log(c.green(c.bold('You are ready to begin Exercise 01.')) + `  ${command('npm run exercise -- 01')}`);
-else {
+const start = command(startCommand('01', config));
+if (blocking.length === 0 && checkpoint.length === 0) console.log(c.green(c.bold('Setup complete. You are ready to begin Exercise 01.')) + `  ${start}`);
+else if (blocking.length === 0) {
+  console.log(c.yellow(c.bold('Almost there: finish the setup checkpoint.')));
+  checkpoint.forEach((item, i) => console.log(`  ${i + 1}. ${item}`));
+  console.log(`  ${checkpoint.length + 1}. ${start}   Exercise 01 (it runs without OpenLore if you are waiting on the checkpoint)`);
+} else {
   console.log(c.red(c.bold('Not ready yet:')));
   for (const item of blocking) console.log(`  ${c.red('•')} ${item}`);
   console.log(c.dim(path === 'replay' ? '\nStuck? Pair with a neighbour.' : `\nStuck? Switch to replay (${command('npm run setup -- --path replay')}) or pair with a neighbour.`));

@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PROVIDERS, PROVIDER_IDS, isProviderId, resolveModelConfig } from '../agent-harness/src/providers/index.ts';
 import { ensureEnvFile, setEnvValue } from './lib/dotenv-file.ts';
-import { EXTERNAL_AGENTS, loadDotEnv, PARTICIPATION_PATHS, readWorkshopConfig, type ExternalAgent, type ParticipationPath, type WorkshopConfig } from './lib/env.ts';
+import { EXTERNAL_AGENTS, loadDotEnv, PARTICIPATION_PATHS, readWorkshopConfig, startCommand, type ExternalAgent, type ParticipationPath, type WorkshopConfig } from './lib/env.ts';
 import { findBinary, installBinary, LOCK, writeServerConfig } from './lib/openlore.ts';
 import { opencodeModel, opencodeVersion, OPENCODE_MODELS } from './lib/opencode.ts';
 import { NEBIUS_DEFAULT_MODEL } from '../agent-harness/src/providers/nebius.ts';
@@ -183,6 +183,14 @@ if (path === 'replay' && !flags['with-openlore']) {
 }
 
 heading('Next');
-console.log(`  ${command('npm run doctor')}   checks only what your path (${c.bold(path)}) needs`);
-console.log(`  ${command('npm run exercise -- 01')}   starts Exercise 01\n`);
+const needsServer = path !== 'replay';
+const steps: Array<[string, string]> = [['npm run doctor', `checks only what your path (${c.bold(path)}) needs`]];
+if (needsServer) {
+  steps.push(['npm run lore:start', 'starts the local OpenLore server (keep it running)']);
+  steps.push(['npm run lore:ui', 'setup checkpoint: open the OpenLore dashboard and register a passkey']);
+}
+steps.push([startCommand('01', readWorkshopConfig()), 'starts Exercise 01']);
+const width = Math.max(...steps.map(([cmd]) => cmd.length));
+steps.forEach(([cmd, what], i) => console.log(`  ${i + 1}. ${command(cmd.padEnd(width))}   ${what}`));
+console.log('');
 closePrompts();

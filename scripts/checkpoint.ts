@@ -3,7 +3,8 @@ import { cpSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path';
 import { replayRecording } from '../agent-harness/src/replay.ts';
 import { loadRecording } from '../evaluation/recordings.ts';
-import { maintainerClient, serverRunning } from './lib/openlore.ts';
+import { accessFor, clientFor, maintainerClient, readRemote, serverRunning } from './lib/openlore.ts';
+import { readWorkshopConfig } from './lib/env.ts';
 import { EXERCISES_DIR, OPENLORE_SERVED, RECORDINGS_DIR, normaliseExerciseId } from './lib/paths.ts';
 import { printRunSummary } from './lib/run-summary.ts';
 import { c, closePrompts, command, confirm, fail, parseArgs } from './lib/ui.ts';
@@ -13,6 +14,7 @@ import { c, closePrompts, command, confirm, fail, parseArgs } from './lib/ui.ts'
  *   02  load the reviewed reference knowledge into /knowledge
  *   01  add the genuine baseline recording to runs/ (as a replay)
  *   03  add the genuine shared-memory recording to runs/ (as a replay)
+ *   05  publish a prepared update of an approved note into the review inbox (Exercise 05, step C)
  */
 const { positional, flags } = parseArgs(process.argv.slice(2));
 const id = normaliseExerciseId(positional[0]);
@@ -64,7 +66,36 @@ if (id === '02') {
   if (!(await confirm(`Add the recorded ${name} run to runs/ as a replay?`, yes))) fail('Cancelled.', 'Add --yes to skip this question.');
   const outcome = await replayRecording({ recording: recording! });
   printRunSummary(outcome.metadata, outcome.result, outcome.runDir);
+} else if (id === '05') {
+  // The update an agent would propose after Exercise 03, for paths that cannot run the agent step.
+  const approved = '/knowledge/runbooks/refund-workflow.md';
+  const proposal = '/proposals/refund-workflow.md';
+  if (!serverRunning() && !readRemote()) fail('OpenLore is not running.', command('npm run lore:start'));
+  const maintainer = maintainerClient();
+  try {
+    if ((await maintainer.exec(`test -f '${approved}'`)).exitCode !== 0) {
+      const original = readFileSync(join(EXERCISES_DIR, '02-capture-knowledge', 'checkpoints', 'knowledge', 'runbooks', 'refund-workflow.md'), 'utf8');
+      await maintainer.exec('mkdir -p /knowledge/runbooks');
+      const written = await maintainer.exec(`cat <<'LORE_CHECKPOINT_EOF' > '${approved}'\n${original}LORE_CHECKPOINT_EOF`);
+      if (written.exitCode !== 0) throw new Error(`${approved}: ${written.stderr}`);
+      console.log(`  ${c.green('✔')} ${approved} ${c.dim('(approved note from checkpoint 02, so the update has something to change)')}`);
+    }
+  } finally {
+    await maintainer.close();
+  }
+  const access = accessFor(readWorkshopConfig().agent ?? 'generic', 'capture');
+  const today = new Date().toISOString().slice(0, 10);
+  const update = readFileSync(join(EXERCISES_DIR, '05-access-and-review', 'checkpoint', 'refund-workflow.md'), 'utf8').replace(/^verified_at: .*$/m, `verified_at: ${today}`);
+  const lore = clientFor(access, 'checkpoint');
+  try {
+    const result = await lore.exec(`cat <<'LORE_CHECKPOINT_EOF' | publish ${proposal}\n${update}LORE_CHECKPOINT_EOF`);
+    if (result.exitCode !== 0) throw new Error(`${proposal}: ${(result.stderr || result.stdout).trim()}`);
+  } finally {
+    await lore.close();
+  }
+  console.log(`  ${c.green('✔')} Published an update of ${approved} into the review inbox as ${c.bold(access.identity)}.`);
+  console.log(`\nReview it as a diff: ${command('npm run lore:review -- --show refund-workflow')}`);
 } else {
-  console.log('Exercise 04 has no checkpoint: it evaluates whatever runs exist. Use checkpoints 01 and 03 if you are missing runs.');
+  console.log(`Exercise ${id} has no checkpoint. Exercise 06 evaluates whatever runs exist: use checkpoints 01 and 03 if you are missing runs.`);
 }
 closePrompts();

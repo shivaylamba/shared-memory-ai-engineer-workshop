@@ -55,3 +55,12 @@ export function readWorkshopConfig(): WorkshopConfig {
   if (config.path === 'opencode') config.agent = 'opencode';
   return config;
 }
+
+/**
+ * The command that starts exercise `id` on the participant's path. OpenCode runs the
+ * agent exercises (01–03) through `npm run opencode`; everything else uses `npm run exercise`.
+ */
+export function startCommand(id: string, config: WorkshopConfig = readWorkshopConfig()): string {
+  if (config.path === 'opencode' && ['01', '02', '03'].includes(id)) return `npm run opencode -- ${id}`;
+  return `npm run exercise -- ${id}`;
+}

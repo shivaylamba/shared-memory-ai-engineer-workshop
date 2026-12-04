@@ -1,7 +1,8 @@
-# Path A: Google Antigravity
+# Alternate: Google Antigravity
 
-Use Antigravity directly, signed in with your Google account. **You do not need a Gemini API key or
-the workshop harness.** The workshop prepares clean workspaces, connects them to OpenLore over MCP,
+The primary path for AI Engineer Sydney is [OpenCode](../opencode/README.md). Antigravity is an
+alternate: use it directly, signed in with your Google account. **You do not need a Gemini API key
+or the workshop harness.** The workshop prepares clean workspaces, connects them to OpenLore over MCP,
 and grades the results with the same tests as every other path.
 
 ## Verified against the Antigravity docs (November 2026)
@@ -23,7 +24,7 @@ and grades the results with the same tests as every other path.
 
 ```bash
 npm ci
-npm run setup        # choose "1. Google Antigravity"
+npm run setup -- --path external --agent antigravity
 npm run lore:start   # needed from Exercise 02
 npm run doctor
 ```
@@ -58,8 +59,8 @@ repository, and prints the prompt (also in [prompts/](prompts)).
 
 | Exercise | Identity | Token scope | Can |
 |---|---|---|---|
-| 02 | `antigravity-capture` | full | read `/knowledge`; publish into `/proposals/inbox` only |
-| 03 | `antigravity-reader` | read | read approved `/knowledge` only |
+| 02 | `antigravity-capture` | full | read `/standards` and `/knowledge`; publish into `/proposals/inbox` only |
+| 03 | `antigravity-reader` | read | read `/standards` and approved `/knowledge` only |
 
 `lore history` shows `antigravity-capture` as the author of its proposals, and `maintainer` as the
 reviewer who promoted them.
@@ -75,7 +76,7 @@ reviewer who promoted them.
 
 - [ ] Sign in on the presenter laptop; confirm the free or paid plan has quota left
 - [ ] `npm run exercise -- 03 --mode external --agent antigravity`; open the folder; confirm `openlore` shows as connected
-- [ ] Ask "Run `lore docsets` with the openlore lore_bash tool". Expect only `knowledge  ro`.
+- [ ] Ask "Run `lore docsets` with the openlore lore_bash tool". Expect `standards` and `knowledge`, both `ro`.
 - [ ] Run [prompts/cross-client-demo.md](prompts/cross-client-demo.md) end to end; record a backup screen capture
 - [ ] If localhost HTTP is rejected, fall back to the global config with the same `serverUrl` and `headers`, and note it in the instructor guide
 
@@ -83,4 +84,4 @@ reviewer who promoted them.
 
 - **`openlore` not listed:** reload MCP config (`/mcp` in the CLI); make sure you opened the prepared folder itself, not its parent
 - **401 Unauthorized:** the token expired (12 h). Rerun `npm run exercise -- <nn> --mode external --agent antigravity`
-- **Quota exhausted:** switch to the harness with another provider, or replay
+- **Quota exhausted:** switch to OpenCode, the harness with another provider, or replay

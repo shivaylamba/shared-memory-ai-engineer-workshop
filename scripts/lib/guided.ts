@@ -50,12 +50,28 @@ export async function runGuidedExercise(id: string, options: { mode: string; age
   } else {
     steps([
       ['A. One server, several doc sets: what each identity can see and do', ['npm run lore:access']],
-      ['B. Private engineering notes', ['npm run lore -- --as payments-dev "cat /teams/payments/paygate-v1-shutdown.md"', 'npm run lore -- --as opencode-reader "grep -rn -i paygate /teams"', 'npm run opencode -- 03 --identity opencode-payments']],
-      ['C. Agents propose, people approve: an update to approved knowledge', ['npm run opencode -- 05 --headless', 'npm run lore:review']],
+      ['B. Private engineering notes', ['npm run lore -- --as payments-dev "cat /teams/payments/paygate-v1-shutdown.md"', 'npm run lore -- --as opencode-reader "grep -rn -i paygate /teams"', ...privateNotesCommands(options)]],
+      ['C. Agents propose, people approve: an update to approved knowledge', [...proposeUpdateCommands(options), 'npm run lore:review -- --list', 'npm run lore:review -- --show <name>', 'npm run lore:review -- --approve <name>   (or --reject <name>)']],
       ['D. Refused writes and the audit trail', [`npm run lore -- --as opencode-capture "echo hacked > ${example}"`, `npm run lore:history -- ${example}`]],
     ]);
     console.log(c.dim('Optional instructor demo: a shared team server (npm run lore:pair -- invite), see docs/DEMO_SCRIPT.md.'));
   }
+}
+
+/** Step B's agent question needs OpenCode; the other paths read the same notes with the shell. */
+function privateNotesCommands(options: { mode: string; agent: ExternalAgent }): string[] {
+  if (options.mode !== 'replay' && options.agent === 'opencode' && options.mode !== 'harness') {
+    return ['npm run opencode -- notes --identity opencode-reader --headless', 'npm run opencode -- notes --identity opencode-payments --headless'];
+  }
+  return ['npm run lore -- --as payments-dev "lore docsets"', 'npm run lore -- --as opencode-reader "lore docsets"'];
+}
+
+/** Step C: OpenCode runs the update session; every other path publishes the prepared update. */
+function proposeUpdateCommands(options: { mode: string; agent: ExternalAgent }): string[] {
+  if (options.mode !== 'replay' && options.mode !== 'harness' && options.agent === 'opencode') {
+    return ['npm run opencode -- 05 --headless   (behind? npm run checkpoint -- 05)'];
+  }
+  return ['npm run checkpoint -- 05   (publishes the update an agent proposed in the instructor\'s run)'];
 }
 
 function steps(list: [string, string[]][]): void {

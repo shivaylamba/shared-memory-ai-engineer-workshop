@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { deprecatedSymbols, driftReport, retireNote, setFrontmatter, supersededBy } from '../lib/lifecycle.ts';
-import { unifiedDiff } from '../lib/review.ts';
+import { restatedStandards, unifiedDiff } from '../lib/review.ts';
 import { fakeLore } from './fake-lore.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..');
@@ -94,5 +94,36 @@ describe('review diff', () => {
     const b = ['one', 'two', 'three', 'FOUR', 'five', 'six', 'seven', 'eight', 'nine'];
     expect(unifiedDiff(a, b, ['old', 'new'], 1)).toBe(['--- old', '+++ new', '@@ -3,3 +3,3 @@', ' three', '-four', '+FOUR', ' five', '@@ -8,1 +8,2 @@', ' eight', '+nine'].join('\n'));
     expect(unifiedDiff(a, a, ['old', 'new'])).toBe('');
+  });
+});
+
+describe('review warnings', () => {
+  const ADR_001 = '/standards/decisions/ADR-001-integer-paise.md';
+  const lore = () =>
+    fakeLore({
+      [ADR_001]: read('openlore/seed-knowledge/standards/decisions/ADR-001-integer-paise.md'),
+      [ADR_002]: read('openlore/seed-knowledge/standards/decisions/ADR-002-paygate-v2-adapter.md'),
+    }).client;
+
+  it('warns when a captured note repeats the standard it cites', async () => {
+    const issues = await restatedStandards(lore(), read('scripts/tests/fixtures/restating-note.md'));
+    expect(issues).toHaveLength(1);
+    expect(issues[0]).toMatchObject({ level: 'warning' });
+    expect(issues[0]!.message).toContain(ADR_001);
+  });
+
+  it('accepts a note that links the standard and adds repository guidance', async () => {
+    expect(await restatedStandards(lore(), read('scripts/tests/fixtures/applying-note.md'))).toEqual([]);
+  });
+});
+
+describe('Exercise 05 checkpoint', () => {
+  it('ships a valid update of the approved refund workflow note', async () => {
+    const { validateNote } = await import('../../agent-harness/src/knowledge-format.ts');
+    const { CORE_APP } = await import('../lib/paths.ts');
+    const update = read('exercises/05-access-and-review/checkpoint/refund-workflow.md');
+    expect(validateNote(update, { appRoot: CORE_APP }).filter((i) => i.level === 'error')).toEqual([]);
+    const original = read('exercises/02-capture-knowledge/checkpoints/knowledge/runbooks/refund-workflow.md');
+    expect(unifiedDiff(original.split('\n'), update.split('\n'), ['approved', 'proposed'])).toContain('+  refund twice.');
   });
 });

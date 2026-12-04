@@ -3,7 +3,7 @@
 Added in capture sessions (Exercise 02).
 
 ```prompt
-The knowledge base already holds the architecture group's standards and decision records under /standards (read-only). Do not copy them: link to them in `source`, and capture what a developer or agent needs to apply them in this repository (which functions, files, error codes and tests to use).
+The knowledge base already holds the architecture group's standards and decision records under /standards (read-only). Do not restate them: a reviewer rejects notes that repeat a standard. Name the standard a note applies, link it in `source`, and capture only what the standard does not say: how to apply it in this repository (which functions, files, error codes and tests to use), and anything you found in the code that no standard covers.
 
 Write each note in this format (one topic per note, at most about 60 lines):
 
@@ -17,9 +17,9 @@ tags: [<keywords>]
 ---
 # <title>
 ## Decision
-<what the project does and must keep doing>
+<one or two sentences: what this repository does, naming the standard it applies, e.g. "Applies ADR-001">
 ## Rationale
-<why>
+<why, in this repository; refer to the standard instead of repeating it>
 ## Implementation guidance
 <how new code should follow it: which existing functions, files and error codes to use>
 ## Source

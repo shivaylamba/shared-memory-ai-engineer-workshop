@@ -1,7 +1,65 @@
 # Verification record
 
-What was verified while building this repository (November 2026), how, and what still needs live
-verification during instructor preparation. Nothing below is a model output or a benchmark.
+What was verified while building this repository, how, and what still needs live verification
+during instructor preparation. The repository started as an earlier, shorter edition (November 2026);
+the sections from "Upstream checks" onwards record that work. The Sydney edition's dry run comes
+first. Nothing below is a benchmark: every model result is one run.
+
+## Instructor dry run (4 December 2026)
+
+Linux x64, Node 22, OpenLore 0.8.0, OpenCode 1.19.6, Nebius Token Factory.
+
+### Model choice: Exercise 01 baseline, one run each
+
+All runs passed 10/10 hidden checks with the restricted OpenCode shell (tests, git, `ls`, `head`, `tail`).
+
+| Model | Time | Input tokens | Requests |
+|---|---|---|---|
+| `Qwen/Qwen3.8-27B` | 30.8 s | 741,047 | 23 |
+| `moonshotai/Kimi-K3` | 87.2 s | 734,197 | 26 |
+| `deepseek-ai/DeepSeek-V4.1-Flash-1017` | 254.4 s | 782,334 | 20 |
+| `zai-org/GLM-5.4` (earlier run, unrestricted shell) | 405.8 s | 1,190,128 | 25 |
+
+Result: `Qwen/Qwen3.8-27B` is the default (fast, correct, cheap); `moonshotai/Kimi-K3` is the
+stronger alternate.
+
+### Full OpenCode flow (`Qwen/Qwen3.8-27B`)
+
+| Step | Result |
+|---|---|
+| 02 Capture | 35.6 s; 7 notes proposed, all valid, all linking `/standards` |
+| 03 Shared memory | 10/10 hidden checks; 24.2 s |
+| 06 Comparison (controlled pair, 01 vs 03) | File reads 57 → 25 (−56%); input tokens 741,047 → 556,509 (−25%); requests 23 → 20; knowledge documents read 0 → 6; elapsed 30.8 s → 24.2 s |
+| Capture cost | 763,064 input tokens (more than the saving on one session) |
+| 04 Keep memory honest | `lore:drift` reported `superseded-source`, `deprecated-symbol`, `old-verification` and `conflict` for the stale note. A fresh OpenCode agent read ADR-002 instead of the stale note (10/10). Retiring was one attributed write. |
+| 05 Who can remember what | `lore:access` matrix as in [solutions/05](../solutions/05-access-and-review/README.md). The capture agent proposed updates to 2 refund notes; reviewed as diffs; one approved, one rejected. The direct write was refused with `read-only filesystem: grants (ro) do not permit write`. |
+
+### Workshop harness (Nebius `Qwen/Qwen3.8-27B`, temperature 0.6)
+
+| Exercise | Result |
+|---|---|
+| 01 | 10/10 (13.6–17.1 s) |
+| 02 | Two valid proposals (22.5 s) |
+| 03 | 10/10 (16.4 s) |
+
+The replay recordings in `recordings/` were made with this harness configuration; see
+[recordings/README.md](../recordings/README.md).
+
+### UI checkpoint
+
+`npm run lore:ui` registered a passkey through MCP as `maintainer` and the dashboard sign-in worked
+end to end, driven by Playwright with a virtual authenticator. `npm run doctor` reports the
+dashboard as PASS once a passkey exists.
+
+### Still to check before 9 December
+
+| Gap | How to close it |
+|---|---|
+| OpenCode on macOS and Windows | One `npm run opencode -- 01 --headless` on each |
+| `scripts/install-openlore.ps1` on real Windows | Run it once on a Windows x64 laptop; otherwise point people to `npm run lore:install` or WSL |
+| Passkey registration with real Touch ID / Windows Hello | `npm run lore:ui` on the presenter laptop and one Windows laptop |
+| Claude Code and Codex as alternates against the Sydney snapshot | One `--mode external` run each for Exercises 01 and 03 |
+| Full 3.5-hour timing | A rehearsal with the fallbacks |
 
 ## Upstream checks
 
@@ -16,7 +74,7 @@ verification during instructor preparation. Nothing below is a model output or a
 | Codex | Codex MCP docs; OpenLore's Codex guide | `[mcp_servers.x] url` + `bearer_token_env_var`; project `.codex/config.toml` for trusted projects only |
 | Reference workshop | `farisaziz12/nextjs-architecture-workshop` | README structure, numbered exercises/solutions, `exercise`/`solution` commands |
 
-## Automated tests (run in this environment)
+## Automated tests (first edition, November 2026)
 
 | Suite | Command | Result here |
 |---|---|---|
@@ -87,7 +145,7 @@ shipped. `workshop-ui/dist/` is ignored by git.
 | Codex | `codex exec` started but the account's configured default model was not available to its ChatGPT plan, and it loaded unrelated personal MCP servers. An isolated retry (`--ignore-user-config`, only the OpenLore MCP server) is prepared but not yet run. |
 | Offline replay | `npm run exercise -- 01/03 --mode replay` and the replay page work from the recordings with no model call. |
 
-## Not verified here (must be done during instructor preparation)
+## Not verified in the first edition
 
 | Gap | Why | How to close it |
 |---|---|---|
@@ -95,10 +153,10 @@ shipped. `workshop-ui/dist/` is ignored by git.
 | Default model IDs available to your keys | As above | `npm run smoke`; set `MODEL_ID` if needed |
 | Antigravity end to end (sign-in, MCP to `http://localhost`, token in `headers`) | Antigravity not available | Presenter checklist in `integrations/antigravity/README.md` |
 | Codex end to end (Claude Code: done) | Model not available on the ChatGPT plan; see above | `.workshop/agents-retry.sh` or one `--mode external` run |
-| Genuine replay recordings | Done (Flash-Lite). Optional: re-record with a paid key and 3.6 Flash | `MODEL_ID=gemini-3.6-flash npm run record -- all` |
+| Genuine replay recordings | Done with Nebius (Qwen3.8-27B): baseline, capture, shared-memory, stale-memory | `npm run record -- all` after any change to the app or prompts |
 | Replay page from genuine recordings | Needs the recordings above | `npm run ui:static`, open it offline |
 | Dashboard on macOS and Windows browsers | Only headless Chrome on Linux here | Open `npm run ui` in your projector browser during rehearsal |
 | Cross-agent demo in the room | Done once headless (Gemini harness → Claude Code); rehearse it live | `docs/DEMO_SCRIPT.md` |
 | macOS and Windows | Built on Linux only | CI runs unit tests on macOS; try Windows or use WSL |
 | Node 24 | Only Node 22.23 was available | CI matrix includes Node 24 |
-| 75-minute timing | Needs a rehearsal | Full dry run with the fallbacks |
+| Full timing | Needs a rehearsal | See "Still to check before 9 December" above |
