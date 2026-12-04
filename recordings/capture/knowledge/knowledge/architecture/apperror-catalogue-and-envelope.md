@@ -5,6 +5,10 @@ category: architecture
 source: [src/utils/errors.ts, src/middleware/error-handler.ts, src/payments/payment-service.ts, src/orders/order-repository.ts, tests/orders.test.ts]
 verified_at: 2026-12-09
 tags: [errors, apperror, http, envelope]
+proposed_by: harness-capture
+reviewed_by: maintainer
+reviewed_at: 2026-12-04
+source_sha: 79b52bc7211a
 ---
 # AppError catalogue and standard error envelope
 

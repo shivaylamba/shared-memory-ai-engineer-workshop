@@ -5,6 +5,10 @@ category: architecture
 source: [src/app.ts, src/utils/router.ts, src/middleware/json-body.ts, src/payments/payment-routes.ts, src/refunds/refund-routes.ts, tests/helpers.ts]
 verified_at: 2026-12-09
 tags: [router, wiring, dependencies, conventions, typescript]
+proposed_by: harness-capture
+reviewed_by: maintainer
+reviewed_at: 2026-12-04
+source_sha: 74f3452e058b
 ---
 # Service, route and wiring conventions
 

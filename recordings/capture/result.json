@@ -1,33 +1,33 @@
 {
   "schemaVersion": 1,
-  "runId": "20261204-192426-02-capture-harness-6f5d",
+  "runId": "20261204-195135-02-capture-harness-9d08",
   "status": "completed",
   "correctness": null,
   "correctnessUnavailable": "capture runs do not implement the endpoint",
   "metrics": {
     "values": {
-      "modelRequests": 22,
-      "inputTokens": 298095,
-      "outputTokens": 5648,
+      "modelRequests": 19,
+      "inputTokens": 358158,
+      "outputTokens": 4697,
       "reasoningTokens": 0,
-      "cachedInputTokens": 274432,
-      "totalTokens": 303743,
-      "peakInputTokens": 24265,
-      "toolCalls": 50,
-      "toolErrors": 0,
-      "localFileReads": 38,
-      "uniqueFilesRead": 37,
-      "localBytesRead": 50452,
+      "cachedInputTokens": 325376,
+      "totalTokens": 362855,
+      "peakInputTokens": 32797,
+      "toolCalls": 54,
+      "toolErrors": 2,
+      "localFileReads": 27,
+      "uniqueFilesRead": 27,
+      "localBytesRead": 40441,
       "localSearches": 0,
-      "knowledgeLists": 1,
+      "knowledgeLists": 2,
       "knowledgeSearches": 1,
-      "knowledgeReads": 0,
-      "uniqueKnowledgeDocsRead": 0,
-      "knowledgeBytesRetrieved": 185,
-      "proposalsPublished": 6,
+      "knowledgeReads": 15,
+      "uniqueKnowledgeDocsRead": 15,
+      "knowledgeBytesRetrieved": 41711,
+      "proposalsPublished": 3,
       "filesWritten": 0,
       "testRuns": 0,
-      "elapsedMs": 25417,
+      "elapsedMs": 24591,
       "waitMs": 0
     },
     "unavailable": {}
@@ -39,14 +39,27 @@
     "outsideAllowedAreas": []
   },
   "knowledge": {
-    "read": [],
+    "read": [
+      "/standards/architecture/overview.md",
+      "/standards/decisions/ADR-005-refund-accounting.md",
+      "/standards/decisions/ADR-002-paygate-v2-adapter.md",
+      "/standards/architecture/api.md",
+      "/standards/decisions/ADR-001-integer-paise.md",
+      "/standards/decisions/ADR-003-idempotent-requests.md",
+      "/standards/decisions/README.md",
+      "/standards/decisions/ADR-004-standard-error-envelope.md",
+      "/knowledge/architecture/idempotent-state-changing-operations.md",
+      "/knowledge/architecture/apperror-catalogue-and-envelope.md",
+      "/knowledge/decisions/refund-accounting-and-order-lifecycle.md",
+      "/knowledge/architecture/payment-provider-v2-only.md",
+      "/knowledge/decisions/payment-provider.md",
+      "/knowledge/architecture/integer-paise-money.md",
+      "/knowledge/architecture/service-route-wiring-conventions.md"
+    ],
     "proposed": [
-      "/proposals/inbox/integer-paise-money.md",
-      "/proposals/inbox/payment-provider-v2-only.md",
-      "/proposals/inbox/idempotent-state-changing-operations.md",
-      "/proposals/inbox/apperror-catalogue-and-envelope.md",
-      "/proposals/inbox/refund-accounting-and-order-lifecycle.md",
-      "/proposals/inbox/service-route-wiring-conventions.md"
+      "/proposals/inbox/refund-flow-wiring.md",
+      "/proposals/inbox/refund-idempotency-scope-and-fingerprint.md",
+      "/proposals/inbox/refund-test-conventions.md"
     ]
   }
 }

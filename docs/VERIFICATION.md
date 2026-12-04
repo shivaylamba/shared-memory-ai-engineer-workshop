@@ -60,6 +60,7 @@ dashboard as PASS once a passkey exists.
 | Passkey registration with real Touch ID / Windows Hello | `npm run lore:ui` on the presenter laptop and one Windows laptop |
 | Claude Code and Codex as alternates against the Sydney snapshot | One `--mode external` run each for Exercises 01 and 03 |
 | Full 3.5-hour timing | A rehearsal with the fallbacks |
+| Host `lore` CLI: `lore login`, Git data sources, importing Claude memory | `lore login` waits for a browser flow and could not be completed headless here. Try it on the presenter laptop before mentioning Git sources or the Claude-memory import on stage |
 
 ## Upstream checks
 

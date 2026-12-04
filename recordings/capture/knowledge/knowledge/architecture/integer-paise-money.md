@@ -5,6 +5,10 @@ category: architecture
 source: [src/utils/money.ts, src/orders/order.ts, src/integrations/paygate-v2-adapter.ts, src/integrations/mock-paygate.ts, src/payments/reconciliation.ts, tests/utils.test.ts]
 verified_at: 2026-12-09
 tags: [money, paise, inr, validation]
+proposed_by: harness-capture
+reviewed_by: maintainer
+reviewed_at: 2026-12-04
+source_sha: 9c7e3a7c14df
 ---
 # Money is integer paise end to end
 

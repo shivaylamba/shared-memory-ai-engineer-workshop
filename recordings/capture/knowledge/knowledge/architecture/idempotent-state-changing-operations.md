@@ -5,6 +5,10 @@ category: architecture
 source: [src/utils/idempotency.ts, src/payments/payment-service.ts, src/payments/payment-routes.ts, src/utils/retry.ts, tests/utils.test.ts, tests/payments.test.ts]
 verified_at: 2026-12-09
 tags: [idempotency, retry, provider, duplicate-prevention]
+proposed_by: harness-capture
+reviewed_by: maintainer
+reviewed_at: 2026-12-04
+source_sha: 83e65a9a68f0
 ---
 # Idempotent state-changing operations
 

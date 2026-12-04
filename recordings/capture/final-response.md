@@ -1,27 +1,20 @@
-I investigated the payment/refund architecture and published six concise knowledge notes to the review inbox. Here's a summary:
+All three notes published to the review inbox. Here's a summary.
 
-## What I found
+## What I did
 
-The repo implements charging end to end (`PaymentService.pay` is the reference implementation) while refunds are a deliberate workshop stub: `RefundService.refund` and `registerRefundRoutes` are TODOs, and `RefundServiceDeps` is missing the provider. The architecture group's standards live in `/standards` (OpenLore) — I did not copy them, only linked to them where the code references them.
+I investigated ShopFlow's payment/refund architecture by reading the standards (`/standards/...`), the existing shared knowledge notes, and the source/tests to verify the current state. The refund endpoint is a scaffold: `RefundService.refund` and `registerRefundRoutes` are TODOs, and the tests in `tests/refunds.test.ts` fail until it's implemented.
 
-## Notes published (all to `/proposals/inbox/`)
+I deliberately did **not** restate the six standards that already have matching notes (ADR-001 paise, ADR-002 v2 provider, ADR-003 idempotency, ADR-004 errors, ADR-005 refund accounting, plus the service/route wiring conventions). Instead I captured three repo-specific gaps that no standard or existing note covers:
 
-1. **integer-paise-money** (architecture) — all money is integer paise; validate with `parsePositivePaise`; rupee conversion only at the legacy reconciliation boundary.
-2. **payment-provider-v2-only** (architecture) — use `createPaymentProvider()` → `PayGateV2Adapter`; `LegacyPayGateAdapter` is deprecated; v2 refunds need the order's `chargeId`; `MockPayGate.failNext`/`callsTo` for tests.
-3. **idempotent-state-changing-operations** (architecture) — `IdempotencyStore.run` + `fingerprintOf` + `parseIdempotencyKey`; retries via `withRetry` must reuse the same key; failed keys are released.
-4. **apperror-catalogue-and-envelope** (architecture) — throw `AppError` with catalogue codes; full code→status table including the reserved refund codes `ORDER_NOT_REFUNDABLE` (409) and `REFUND_EXCEEDS_REFUNDABLE` (422); `providerFailure` mapping.
-5. **refund-accounting-and-order-lifecycle** (decisions) — status flow, `refundableAmountOf`, ledger recording, and the `Refund`/`RefundResult` shapes already defined in the stub.
-6. **service-route-wiring-conventions** (architecture) — DI wiring in `createApp`, `register*Routes` pattern, body validation helpers, the type-stripping rules, and how to run tests.
+1. **Refund flow wiring (provider dependency)** — `RefundServiceDeps` is missing the `provider` field (the explicit TODO) and `createApp` builds `RefundService` without one, so refunds can't reach PayGate yet. Names the concrete files/lines to change and the `PaymentService` pattern to mirror.
+2. **Refund idempotency scope & fingerprint** — the concrete ADR-003 application for refunds: scope `refund:<orderId>` and a `fingerprintOf({ orderId, amount })` that must include `amount` (the API contract's `IDEMPOTENCY_KEY_REUSED` on "different amount" depends on it).
+3. **Refund test conventions** — how to drive refund tests: `payOrder` helper, seeded `pending` fixtures, `callsTo('createRefund')` assertions, and `failNext('createRefund', …)` for retry/decline cases.
 
-Each note follows the required template (Decision / Rationale / Implementation guidance / Source) with only verified paths in `source`. I did not implement the refund endpoint or modify any code.
+Each note names the standard it applies, links it in `source`, and stays within the decision/rationale/implementation-guidance/source format.
 
-## Files I relied on
-
-- `src/payments/payment-service.ts`, `src/payments/payment-routes.ts`, `src/payments/transaction-ledger.ts`, `src/payments/reconciliation.ts`, `src/payments/README.md`
-- `src/refunds/refund-service.ts`, `src/refunds/refund-routes.ts`, `src/refunds/README.md`
-- `src/orders/order.ts`, `src/orders/order-repository.ts`, `src/orders/order-routes.ts`
-- `src/utils/idempotency.ts`, `src/utils/money.ts`, `src/utils/errors.ts`, `src/utils/retry.ts`, `src/utils/router.ts`
-- `src/integrations/index.ts`, `src/integrations/payment-provider.ts`, `src/integrations/paygate-v2-adapter.ts`, `src/integrations/legacy-paygate-adapter.ts`, `src/integrations/mock-paygate.ts`
-- `src/app.ts`, `src/middleware/error-handler.ts`, `src/middleware/json-body.ts`
-- `tests/refunds.test.ts`, `tests/payments.test.ts`, `tests/orders.test.ts`, `tests/utils.test.ts`, `tests/helpers.ts`
-- `fixtures/orders.ts`, `docs/runbooks/payment-incidents.md`, `docs/runbooks/refunds-manual-2023.md`, `docs/README.md`, `README.md`
+## Documents I relied on
+- Standards: `overview.md`, `api.md`, `ADR-001`–`ADR-005`, decisions `README.md`
+- Existing notes: all six `/knowledge/...` notes (to avoid duplication)
+- Source: `src/refunds/*`, `src/payments/*`, `src/orders/*`, `src/integrations/*`, `src/utils/*`, `src/app.ts`, `src/middleware/*`, `fixtures/orders.ts`
+- Tests: `tests/helpers.ts`, `tests/refunds.test.ts`, `tests/payments.test.ts`
+- Runbooks: `docs/runbooks/payment-incidents.md`, `docs/runbooks/refunds-manual-2023.md`

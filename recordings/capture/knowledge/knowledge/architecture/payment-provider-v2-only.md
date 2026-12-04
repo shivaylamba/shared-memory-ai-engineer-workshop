@@ -5,6 +5,10 @@ category: architecture
 source: [src/integrations/index.ts, src/integrations/payment-provider.ts, src/integrations/paygate-v2-adapter.ts, src/integrations/legacy-paygate-adapter.ts, src/integrations/mock-paygate.ts, src/app.ts]
 verified_at: 2026-12-09
 tags: [paygate, provider, adapter, deprecation]
+proposed_by: harness-capture
+reviewed_by: maintainer
+reviewed_at: 2026-12-04
+source_sha: a3d1e1b5524c
 ---
 # Use the v2 payment provider only
 

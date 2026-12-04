@@ -5,6 +5,10 @@ category: decisions
 source: [src/orders/order.ts, src/payments/transaction-ledger.ts, src/refunds/refund-service.ts, tests/refunds.test.ts]
 verified_at: 2026-12-09
 tags: [refunds, order-status, ledger, accounting]
+proposed_by: harness-capture
+reviewed_by: maintainer
+reviewed_at: 2026-12-04
+source_sha: b141c7898663
 ---
 # Refund accounting and order lifecycle
 

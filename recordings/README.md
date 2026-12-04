@@ -15,7 +15,7 @@ details.
 | Recording | Result |
 |---|---|
 | `baseline/` (Exercise 01, no memory) | 10/10 hidden checks, 5/5 constraints. 29 unique files read, 191,312 input tokens, 16 requests. |
-| `capture/` (Exercise 02) | 6 proposals, all valid. The instructor reviewed them and approved all six. |
+| `capture/` (Exercise 02) | 3 proposals, all valid, none repeating a `/standards` document: refund flow wiring, idempotency scope and fingerprint, refund test conventions. Re-recorded on 4 Dec with the stricter capture prompt (24.6 s, 358,158 input tokens). The shared-memory recording was made earlier, against notes from the previous capture. |
 | `shared-memory/` (Exercise 03) | 10/10, 5/5. Read 2 notes, 22 unique files, 229,860 input tokens, 18 requests. |
 | `stale-memory/` (Exercise 04) | 10/10. The stale note was not among the documents the agent read. |
 | `external/opencode-*` | Not replayable. The OpenCode dry run (Qwen3.8-27B, 4 December 2026): baseline, capture, shared memory and stale memory, with metrics from the OpenCode session export. |

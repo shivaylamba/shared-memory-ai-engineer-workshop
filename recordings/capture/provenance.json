@@ -1,10 +1,10 @@
 {
   "recording": "capture",
   "synthetic": false,
-  "recordedAt": "2026-12-04T19:24:26.227Z",
+  "recordedAt": "2026-12-04T19:51:35.646Z",
   "provider": "nebius",
   "model": "Qwen/Qwen3.8-27B",
   "harnessVersion": "1.0.0",
   "openloreVersion": "0.8.0",
-  "gitCommit": "46271a8"
+  "gitCommit": "840747a"
 }
