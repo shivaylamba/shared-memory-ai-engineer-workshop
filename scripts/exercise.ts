@@ -125,7 +125,9 @@ async function runExternal(exercise: AgentExerciseId): Promise<void> {
   heading('1. Open this clean workspace in a NEW agent session');
   for (const line of p.launch) console.log(`  ${line}`);
   console.log(c.dim(`  The workspace is outside the workshop repository, so solutions, recordings and the grader are not in the agent's project.`));
-  console.log(c.dim('  External agents are not sandboxed by the workshop: their results are marked "not controlled".'));
+  console.log(c.dim(agent === 'opencode'
+    ? '  OpenCode is limited to this folder (no web, shell only for tests and git). A run counts as "controlled" when the prompt below is its only message.'
+    : '  External agents are not sandboxed by the workshop: their results are marked "not controlled".'));
 
   heading('2. OpenLore');
   if (!p.openlore) console.log(`  ${c.bold('Not available')} in this exercise (baseline).`);
