@@ -58,7 +58,14 @@ guidance and sources instead.
    npm run lore:review              # interactive: approve / reject / skip
    npm run lore:review -- --list    # or non-interactive
    npm run lore:review -- --show all
+   npm run lore:review -- --approve <name,name…>
+   npm run lore:review -- --reject <name,name…>
    ```
+
+   A proposal marked `check` has a warning. The usual one is `repeats much of /standards/…`: the
+   note copies a decision record instead of linking it. Reject those. Under the drift rule,
+   architecture and standards live once, in `/standards`, and a copy in `/knowledge` goes stale on
+   its own. Approve the notes that add what the standard does not say.
 
    The Review tab in `npm run ui` does the same in a browser.
 
@@ -78,9 +85,14 @@ guidance and sources instead.
 - The validator rejects notes with invented source paths, missing sections or credential-shaped text.
 - The agent **could not** write to `/knowledge`. Only your review promoted notes, and `lore history`
   shows both steps: `opencode-capture` wrote into the inbox, `maintainer` moved it.
+- Approving only some notes is normal. In one dry run, 3 of 8 notes were approved and 5 that
+  restated ADRs were rejected. Exercise 03 still scored 10/10, reading `/standards` plus the
+  3 notes.
 
-In the instructor's dry run (OpenCode, Qwen3.8-27B) the capture session took 35.6 s and proposed 7
-notes, all valid and all linking `/standards`.
+In the instructor's dry run (OpenCode, Qwen3.8-27B) the capture session took 45 s and proposed 4
+notes, all valid. Each linked the standard it applies, and repeated at most 4% of it: refund validation
+order, the provider refund call, idempotency scope, and which error codes to use. An earlier
+version of the prompt produced 8 notes, 5 of which repeated an ADR (52–71% overlap).
 
 ## ✅ You're done when
 

@@ -135,7 +135,7 @@ export function renderKnowledge(root, ctx) {
     else append(inboxBox, h('ul', { class: 'doc-list' }, data.proposals.map((p) => h('li', {}, h('button', { type: 'button', dataset: { key: p.slug }, onclick: () => select('proposal', p) },
       h('span', { class: 'd-title' }, p.slug),
       h('span', { class: 'd-sub' }, `by ${p.proposedBy}`),
-      h('span', { class: 'd-sub' }, p.issues.some((i) => i.level === 'error') ? status('bad', 'Has errors') : status('good', 'Ready to review')),
+      h('span', { class: 'd-sub' }, p.issues.some((i) => i.level === 'error') ? status('bad', 'Has errors') : p.issues.length > 0 ? status('warn', 'Check the warning') : status('good', 'Ready to review')),
     )))));
     if (!data.approved.length) append(approvedBox, h('p', { class: 'muted small' }, 'No approved notes yet.'));
     else {

@@ -27,7 +27,7 @@ stronger alternate.
 
 | Step | Result |
 |---|---|
-| 02 Capture | 35.6 s; 7 notes proposed, all valid, all linking `/standards` |
+| 02 Capture | 45 s; 4 notes proposed, all valid, 0–4% overlap with the ADR each one cites (earlier prompt: 8 notes, 5 restating an ADR at 52–71%, now flagged by `lore:review`) |
 | 03 Shared memory | 10/10 hidden checks; 24.2 s |
 | 06 Comparison (controlled pair, 01 vs 03) | File reads 57 → 25 (−56%); input tokens 741,047 → 556,509 (−25%); requests 23 → 20; knowledge documents read 0 → 6; elapsed 30.8 s → 24.2 s |
 | Capture cost | 763,064 input tokens (more than the saving on one session) |
@@ -160,3 +160,19 @@ shipped. `workshop-ui/dist/` is ignored by git.
 | macOS and Windows | Built on Linux only | CI runs unit tests on macOS; try Windows or use WSL |
 | Node 24 | Only Node 22.23 was available | CI matrix includes Node 24 |
 | Full timing | Needs a rehearsal | See "Still to check before 9 December" above |
+
+### Attendee walk-through (fresh clone, fresh HOME, OpenCode + Qwen3.8-27B, 4 Dec)
+
+Every step run as a participant would, in order. What it found and what changed:
+
+| Step | Result | Fixed |
+|---|---|---|
+| Setup, doctor | Ready, but "Next" skipped `lore:start` and the `lore:ui` checkpoint, and pointed OpenCode users at `npm run exercise` | Setup and doctor list the checkpoint before Exercise 01 and print `npm run opencode -- 01` |
+| UI checkpoint | Nothing to verify; the Sources tab was unexplained | `lore:ui` and SETUP ask "in which year is PayGate v1 switched off?" (ADR-002) and explain the tabs |
+| 01 | 10/10; 37 file reads, 628,932 input tokens | Memory-loss step added; interactive runs warn when they reuse a changed workspace |
+| 02 | 8 proposals; 5 restated an ADR. A later capture filed 5 notes under `/proposals/inbox/inbox/`, which the review did not list | Restatement warning, stricter capture prompt (re-run: 4 notes, 0–4% overlap), recursive inbox listing, publish path in the prompt |
+| 03 | 10/10 with 3 approved notes + `/standards`; 26 file reads, 520,249 input tokens | "Next" pointed to 06 instead of 04 |
+| 04 | Drift found the stale note four ways; the fresh agent never opened it (10/10) | Stale runs now print whether the note was read and the adapter used; `stale-demo off` no longer installs an unreviewed note |
+| 05 | Access matrix as documented. Private-notes question: only `opencode-payments` named the 2027-03-31 shutdown; neither leaked the discount line. Update run proposed 3 diffs; one inserted a line mid-sentence (rejected) | Dedicated `notes` question; `checkpoint -- 05` for other paths; update approvals keep the note's history |
+| 06 | Shared memory: −17% input tokens, −30% file reads, same 10/10 | |
+| Replay, static page | Work offline | Stale replay prints the verdict |

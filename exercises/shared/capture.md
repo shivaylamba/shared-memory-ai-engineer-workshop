@@ -38,4 +38,6 @@ Use the "openlore" MCP server's lore_bash tool. It is a virtual filesystem, not 
 cat <<'EOF_NOTE' | publish /proposals/<slug>.md
 <the complete note>
 EOF_NOTE
+
+Always publish to /proposals/<slug>.md, never to /proposals/inbox/: OpenLore files the note into the inbox for you.
 ```

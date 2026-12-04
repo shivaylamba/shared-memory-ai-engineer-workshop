@@ -78,7 +78,9 @@ if (path === 'harness' || path === 'opencode') {
   } else {
     status('Model provider', 'PASS', `${modelConfig!.provider.label}: ${modelConfig!.modelId}`);
     if (flags.live) {
-      const smoke = await smokeTestProvider(process.env);
+      // On the OpenCode path, check the exact model OpenCode will use, through the same Nebius key.
+      const env = path === 'opencode' ? { ...process.env, MODEL_PROVIDER: 'nebius', MODEL_ID: opencodeModel() } : process.env;
+      const smoke = await smokeTestProvider(env);
       status('Live model check', smoke.ok ? 'PASS' : 'FAIL', smoke.detail);
       if (!smoke.ok) blocking.push('The live model check failed; use replay mode or another provider');
     } else advice.push(`${command('npm run doctor -- --live')} makes one tiny real model call to verify your key, model and quota.`);

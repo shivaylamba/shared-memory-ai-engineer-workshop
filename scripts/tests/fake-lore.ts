@@ -26,6 +26,18 @@ export function fakeLore(initial: Record<string, string>): { client: OpenLoreCli
     if ((m = /^find (\/\S+) -name '\*\.md'$/.exec(command))) {
       return ok([...files.keys()].filter((p) => p.startsWith(`${m![1]}/`) && p.endsWith('.md')).join('\n'));
     }
+    if (/^mkdir -p \/\S+$/.test(command)) return ok();
+    if ((m = /^rm ('[^']+'|\S+)$/.exec(command))) {
+      const path = unquote(m[1]!);
+      return files.delete(path) ? ok() : missing(path);
+    }
+    if ((m = /^mv ('[^']+'|\S+) ('[^']+'|\S+)$/.exec(command))) {
+      const from = unquote(m[1]!);
+      if (!files.has(from)) return missing(from);
+      files.set(unquote(m[2]!), files.get(from)!);
+      files.delete(from);
+      return ok();
+    }
     if (command === 'lore meta /knowledge') {
       const lines = [...files.entries()]
         .filter(([p]) => p.startsWith('/knowledge/') && !p.endsWith('README.md'))

@@ -34,7 +34,7 @@ try {
   if (flags.status) {
     console.log(registered ? c.green(`✔ ${registered} passkey(s) registered for maintainer. Dashboard: ${dashboard}`) : c.yellow(`No passkey yet: ${command('npm run lore:ui')}`));
   } else if (registered && !flags.new) {
-    box('OpenLore dashboard', [`Open      ${dashboard}`, 'Sign in   "Login with Passkey" (this laptop is already registered)', `Another device or browser? ${'npm run lore:ui -- --new'}`]);
+    box('OpenLore dashboard', [`Open      ${dashboard}`, 'Sign in   "Login with Passkey" (this laptop is already registered)', 'Check     Files → standards → decisions → ADR-002: in which year is PayGate v1 switched off?', `Another device or browser? ${'npm run lore:ui -- --new'}`]);
     open(dashboard);
   } else {
     const device = `laptop-${new Date().toISOString().slice(11, 19).replace(/:/g, '')}`;
@@ -48,7 +48,11 @@ try {
       `2. Sign in   ${dashboard}   then "Login with Passkey"`,
       '',
       'You are signed in as "maintainer": you see /standards, /knowledge and /proposals, not /teams/payments.',
-      'The dashboard is read-only. Files shows every note; Analytics shows what agents read.',
+      'The dashboard is read-only. Files shows every note; Analytics shows what agents read;',
+      'Sources lists Git data sources (repositories OpenLore pulls from); none are set up today.',
+      '',
+      '3. Check     Files → standards → decisions → ADR-002: in which year is PayGate v1 switched off?',
+      '             Tell your neighbour (or the instructor) the year. That is the setup checkpoint.',
     ]);
     open(link!);
   }

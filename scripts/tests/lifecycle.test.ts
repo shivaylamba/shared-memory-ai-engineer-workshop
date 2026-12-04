@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { deprecatedSymbols, driftReport, retireNote, setFrontmatter, supersededBy } from '../lib/lifecycle.ts';
-import { restatedStandards, unifiedDiff } from '../lib/review.ts';
+import { approveProposal, restatedStandards, unifiedDiff, type Proposal } from '../lib/review.ts';
 import { fakeLore } from './fake-lore.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..');
@@ -125,5 +125,32 @@ describe('Exercise 05 checkpoint', () => {
     expect(validateNote(update, { appRoot: CORE_APP }).filter((i) => i.level === 'error')).toEqual([]);
     const original = read('exercises/02-capture-knowledge/checkpoints/knowledge/runbooks/refund-workflow.md');
     expect(unifiedDiff(original.split('\n'), update.split('\n'), ['approved', 'proposed'])).toContain('+  refund twice.');
+  });
+});
+
+describe('approving proposals', () => {
+  const note = (line: string) => ['---', 'title: Retry', 'status: current', 'category: runbooks', 'source: [src/utils/retry.ts]', 'verified_at: 2026-12-04', 'tags: [retry]', '---', '# Retry', '', '## Decision', line, ''].join('\n');
+  const proposal = (content: string, targetExists: boolean): Proposal => ({
+    slug: 'retry', path: '/proposals/inbox/retry.md', content, issues: [], proposedBy: 'opencode-capture', category: 'runbooks', target: '/knowledge/runbooks/retry.md', targetExists,
+  });
+
+  it('moves a new note into /knowledge, then records the review', async () => {
+    const lore = fakeLore({ '/proposals/inbox/retry.md': note('Use withRetry.') });
+    const result = await approveProposal(lore.client, proposal(note('Use withRetry.'), false));
+    expect(result).toMatchObject({ promoted: true, replaced: false });
+    expect(lore.commands.some((c) => c.startsWith('mv '))).toBe(true);
+    expect(lore.files.get('/knowledge/runbooks/retry.md')).toContain('proposed_by: opencode-capture');
+    expect(lore.files.has('/proposals/inbox/retry.md')).toBe(false);
+  });
+
+  it('writes an update over the approved note, so its history continues, and removes the proposal', async () => {
+    const lore = fakeLore({ '/knowledge/runbooks/retry.md': note('Use withRetry.'), '/proposals/inbox/retry.md': note('Use withRetry for refunds too.') });
+    const result = await approveProposal(lore.client, proposal(note('Use withRetry for refunds too.'), true));
+    expect(result).toMatchObject({ promoted: true, replaced: true });
+    expect(lore.commands.some((c) => c.startsWith('mv ') || c === "rm '/knowledge/runbooks/retry.md'")).toBe(false);
+    const after = lore.files.get('/knowledge/runbooks/retry.md')!;
+    expect(after).toContain('Use withRetry for refunds too.');
+    expect(after).toContain('reviewed_by: maintainer');
+    expect(lore.files.has('/proposals/inbox/retry.md')).toBe(false);
   });
 });

@@ -61,11 +61,12 @@ export async function historyOf(lore: OpenLoreClient, path: string): Promise<His
 }
 
 export async function loadProposals(lore: OpenLoreClient): Promise<Proposal[]> {
-  const listing = await lore.exec(`ls ${INBOX}`);
-  const files = listing.stdout.split(/\s+/).filter((f) => f.endsWith('.md') && f !== 'README.md');
+  // Recursive: an agent that publishes to /proposals/inbox/<name>.md lands in /proposals/inbox/inbox/.
+  const listing = await lore.exec(`find ${INBOX} -name '*.md'`);
+  const paths = listing.stdout.split('\n').map((l) => l.trim()).filter((p) => p.startsWith(`${INBOX}/`) && p.endsWith('.md') && !p.endsWith('/README.md'));
   const proposals: Proposal[] = [];
-  for (const file of files) {
-    const path = `${INBOX}/${file}`;
+  for (const path of paths.sort()) {
+    const file = path.split('/').pop()!;
     const content = (await lore.exec(`cat ${shellQuote(path)}`)).stdout;
     const authors = [...new Set((await historyOf(lore, path)).map((h) => h.attribution).filter(Boolean))];
     const parsed = parseNote(content);
@@ -173,16 +174,23 @@ export async function approveProposal(lore: OpenLoreClient, p: Proposal, options
   }
   await run(lore, `mkdir -p /knowledge/${p.category}`);
   const exists = (await lore.exec(`test -f ${shellQuote(p.target)}`)).exitCode === 0;
-  if (exists) await run(lore, `rm ${shellQuote(p.target)}`);
-  await run(lore, `mv ${shellQuote(p.path)} ${shellQuote(p.target)}`);
   const today = new Date().toISOString().slice(0, 10);
   // Fingerprint of the sources at review time: `npm run lore:drift` reports notes whose sources changed since.
   const sha = await sourceFingerprint(lore, asList(parseNote(p.content)?.frontmatter.source));
   // Record the review in the note itself, in one write (`lore meta set` would take one write per field).
   const review: Record<string, string> = { proposed_by: p.proposedBy.replace(/['"\n]/g, ''), reviewed_by: 'maintainer', reviewed_at: today, ...(sha ? { source_sha: sha } : {}) };
-  const moved = await lore.exec(`cat ${shellQuote(p.target)}`);
-  if (moved.exitCode !== 0) throw new Error(`Could not read ${p.target} after the move`);
-  await writeLoreFile(lore, p.target, setFrontmatter(moved.stdout, review));
+  if (exists) {
+    // An update: write over the approved note so `lore history` keeps its earlier versions
+    // (a move onto the path would start a new lineage), then remove the proposal.
+    await writeLoreFile(lore, p.target, setFrontmatter(p.content, review));
+    await run(lore, `rm ${shellQuote(p.path)}`);
+  } else {
+    // A new note: move it, so `lore history` shows the agent's original write.
+    await run(lore, `mv ${shellQuote(p.path)} ${shellQuote(p.target)}`);
+    const moved = await lore.exec(`cat ${shellQuote(p.target)}`);
+    if (moved.exitCode !== 0) throw new Error(`Could not read ${p.target} after the move`);
+    await writeLoreFile(lore, p.target, setFrontmatter(moved.stdout, review));
+  }
   return { promoted: true, target: p.target, replaced: exists };
 }
 

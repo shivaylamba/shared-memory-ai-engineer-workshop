@@ -189,7 +189,7 @@ if (needsServer) {
   steps.push(['npm run lore:start', 'starts the local OpenLore server (keep it running)']);
   steps.push(['npm run lore:ui', 'setup checkpoint: open the OpenLore dashboard and register a passkey']);
 }
-steps.push([startCommand('01', readWorkshopConfig()), 'starts Exercise 01']);
+steps.push([startCommand('01', { path }), 'starts Exercise 01']);
 const width = Math.max(...steps.map(([cmd]) => cmd.length));
 steps.forEach(([cmd, what], i) => console.log(`  ${i + 1}. ${command(cmd.padEnd(width))}   ${what}`));
 console.log('');

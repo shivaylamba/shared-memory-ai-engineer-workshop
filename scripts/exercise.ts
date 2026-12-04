@@ -164,7 +164,10 @@ async function runReplay(exercise: AgentExerciseId): Promise<void> {
   console.log(c.yellow(`REPLAY: recorded ${p.recordedAt} with ${p.provider}/${p.model} (harness ${p.harnessVersion}). No model is called; tests and grading run locally.`));
   const outcome = await replayRecording({ recording: recording!, onEvent: printEvent, delayMs: flags.slow ? 120 : 0 });
   printRunSummary(outcome.metadata, outcome.result, outcome.runDir);
-  if (exercise === '02') {
+  if (label === 'stale-memory') {
+    printStaleVerdict(outcome.result);
+    nextSteps([`Inspect: ${command(`npm run inspect -- ${outcome.runId}`)}`, `Back to Exercise 04, step E: ${command('npm run exercise -- 04')} prints the retire command`]);
+  } else if (exercise === '02') {
     nextSteps([
       `Recorded proposals: ${relative(ROOT, join(outcome.runDir, 'knowledge'))}`,
       `Load reviewed knowledge for Exercise 03: ${command('npm run checkpoint -- 02')} (needs OpenLore) — or just continue: ${command('npm run exercise -- 03 --mode replay')}`,

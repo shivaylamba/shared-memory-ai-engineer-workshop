@@ -41,5 +41,7 @@ cat <<'EOF_NOTE' | publish /proposals/<slug>.md
 <the complete note>
 EOF_NOTE
 
+Always publish to /proposals/<slug>.md, never to /proposals/inbox/: OpenLore files the note into the inbox for you.
+
 Investigate the existing application's payment and refund architecture. Identify reusable engineering constraints, current implementation conventions and relevant architectural decisions. Create concise Markdown knowledge documents containing the decision, rationale, implementation guidance and supporting source references. Do not copy the full conversation or create an implementation of the refund endpoint.
 ```

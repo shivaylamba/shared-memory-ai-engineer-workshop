@@ -124,7 +124,10 @@ People who are still red at 2:35: put them on replay now and fix the live setup 
 - Retrieval is just files: `npm run lore -- "lore meta /knowledge"`.
 - Behind: `npm run checkpoint -- 02` loads reviewed reference notes.
 
-Dry-run reference: the capture run took 35.6 s and proposed 7 valid notes, all linking `/standards`.
+Dry-run reference: with the current prompt the capture run took 45 s and proposed 4 valid notes,
+each linking the ADR it applies and repeating at most 4% of it. With an earlier prompt, 5 of 8 notes
+restated ADRs. `lore:review` now marks those `check` ("repeats much of /standards/…"): show one on the
+projector, reject it, and explain the drift rule.
 
 **Exercise 03, Share Knowledge Across Agents (2:50–3:05)**
 

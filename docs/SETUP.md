@@ -129,6 +129,13 @@ npm run lore:ui      # registers a passkey for this laptop and opens the browser
    `localhost`, not `127.0.0.1`: a passkey only works on the address it was registered for.
 3. **Check:** under Files you see `/standards`, `/knowledge` and `/proposals`. You are signed in as
    `maintainer`, so you do not see `/teams/payments` (that is on purpose: Exercise 05).
+4. **Prove it:** open Files → standards → decisions → ADR-002. In which year is PayGate v1 switched
+   off? Tell your neighbour or the instructor. That answer is the checkpoint.
+
+The other tabs: **Analytics** shows which identity read what (it fills up from Exercise 02).
+**Sources** lists Git data sources, repositories OpenLore pulls from on a schedule. None are set up
+in the workshop: the ShopFlow repository stays local, and its package READMEs stay in the repository
+(the drift rule).
 
 Useful variants: `npm run lore:ui -- --status` (is a passkey registered?), `npm run lore:ui -- --new`
 (a new link for another browser or device), `npm run lore:ui -- --no-open` (print the link only).
