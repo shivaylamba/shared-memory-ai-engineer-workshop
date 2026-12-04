@@ -32,11 +32,15 @@ describe('dashboard server', () => {
   let runsDir: string;
   let fixture: Awaited<ReturnType<typeof syntheticRecordings>>;
   let harnessCalls = 0;
-  let previousKey: string | undefined;
+  // Pin the provider and its key, so the result does not depend on the machine's .env or CI secrets.
+  const pinned: Record<string, string> = { MODEL_PROVIDER: 'google', MODEL_ID: '', GOOGLE_GENERATIVE_AI_API_KEY: FAKE_KEY };
+  const previous: Record<string, string | undefined> = {};
 
   beforeAll(async () => {
-    previousKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
-    process.env.GOOGLE_GENERATIVE_AI_API_KEY = FAKE_KEY;
+    for (const [name, value] of Object.entries(pinned)) {
+      previous[name] = process.env[name];
+      process.env[name] = value;
+    }
     fixture = await syntheticRecordings();
     runsDir = fixture.runsDir;
     server = await createUiServer({
@@ -55,8 +59,10 @@ describe('dashboard server', () => {
 
   afterAll(async () => {
     await server?.close();
-    if (previousKey === undefined) delete process.env.GOOGLE_GENERATIVE_AI_API_KEY;
-    else process.env.GOOGLE_GENERATIVE_AI_API_KEY = previousKey;
+    for (const [name, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
   });
 
   it('answers only on localhost (DNS rebinding guard)', async () => {
