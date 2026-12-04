@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "runId": "20261127-114835-01-baseline-harness-0d94",
+  "runId": "20261204-192322-01-baseline-harness-0bc4",
   "exercise": "01",
   "condition": "baseline",
   "interface": "harness",
@@ -11,8 +11,8 @@
     "version": "1.0.0"
   },
   "model": {
-    "provider": "google",
-    "id": "gemini-3.5-flash-lite",
+    "provider": "nebius",
+    "id": "Qwen/Qwen3.8-27B",
     "reportedBy": "harness"
   },
   "openlore": {
@@ -20,7 +20,7 @@
   },
   "snapshot": {
     "source": "core-app",
-    "hash": "0a9cb6e31097d7276f3c254a7adc25e51455f725aa341c5529b61768b7ba28be"
+    "hash": "dad4d709ea27a8c81d327d4efcb32b8df1570b19457627e65f003659042311bb"
   },
   "prompt": {
     "taskSha256": "cf12a36e57ac57db81a0e6ccb23f2a7a69f030ff1d6e77c9df23d8fce78a6a78",
@@ -32,21 +32,17 @@
     "maxRuntimeMs": 300000
   },
   "generation": {
-    "temperature": "provider default",
+    "temperature": "0.6",
     "maxOutputTokens": "provider default",
-    "maxRetries": 2,
-    "requestsPerMinute": 5
+    "maxRetries": 2
   },
   "isolation": "harness: workspace-confined tools, no shell, sandboxed test runs (Node permission model, scrubbed env)",
-  "workspace": "/Users/shivaylamba/Downloads/gemini-shared-agent-memory-workshop/.workshop/workspaces/01-baseline",
+  "workspace": "/home/user/shared-memory-ai-engineer-workshop/.workshop/workspaces/01-baseline",
   "harnessVersion": "1.0.0",
-  "startedAt": "2026-11-27T11:48:35.293Z",
+  "startedAt": "2026-12-04T19:23:22.812Z",
   "host": {
-    "platform": "darwin-arm64",
-    "node": "v24.22.2"
+    "platform": "linux-x64",
+    "node": "v22.23.5"
   },
-  "finishedAt": "2026-11-27T11:53:47.593Z",
-  "notes": [
-    "Re-graded 2026-11-27: cumulative-accounting now accepts 409 ORDER_NOT_REFUNDABLE or 422 REFUND_EXCEEDS_REFUNDABLE for a fully refunded order (both readings of ADR-005)"
-  ]
+  "finishedAt": "2026-12-04T19:23:38.936Z"
 }

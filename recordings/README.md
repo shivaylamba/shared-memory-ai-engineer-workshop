@@ -5,29 +5,33 @@ it read or proposed, its file changes and its provider-reported token usage. The
 tests and the hidden grader locally on those changes. No model is called, and every replayed run is
 labelled `origin: replay` with a pointer to its recording.
 
-## Status: genuine recordings included (27 November 2026)
+## Status: genuine recordings included (4 December 2026)
 
-Recorded live on macOS (Node 24) with the workshop harness, `google/gemini-3.5-flash-lite`, on a
-free-tier AI Studio key paced to 5 requests per minute. Each `provenance.json` has the details.
+Recorded live on Linux (Node 22) with the workshop harness and `nebius/Qwen/Qwen3.8-27B` on Nebius
+Token Factory (temperature 0.6, budgets 30 requests / 100 tool calls / 300 s), against the AI Engineer
+Sydney snapshot: architecture and ADRs live in OpenLore `/standards`. Each `provenance.json` has the
+details.
 
 | Recording | Result |
 |---|---|
-| `baseline/` (Exercise 01, no memory) | 3/10 hidden checks, 0/5 constraints. Used all 30 model requests, mostly exploring. |
-| `capture/` (Exercise 02) | 3 proposals. A reviewer checked each claim and source against the code and approved all three. |
-| `shared-memory/` (Exercise 03) | 10/10 hidden checks, 5/5 constraints. Same model, budget, prompt and starting code as the baseline. |
-| `stale-memory/` (Exercise 04 demo) | 10/10. The stale note was not among the notes the agent read. |
-| `external/claude-code-03/` | Not replayable (no trace). A real Claude Code session (Opus 5.5) collected in Exercise 03: it read 4 notes from OpenLore (3 written by the Gemini harness) and scored 10/10. Kept as evidence for the cross-agent demo. |
+| `baseline/` (Exercise 01, no memory) | 10/10 hidden checks, 5/5 constraints. 29 unique files read, 191,312 input tokens, 16 requests. |
+| `capture/` (Exercise 02) | 6 proposals, all valid. The instructor reviewed them and approved all six. |
+| `shared-memory/` (Exercise 03) | 10/10, 5/5. Read 2 notes, 22 unique files, 229,860 input tokens, 18 requests. |
+| `stale-memory/` (Exercise 04) | 10/10. The stale note was not among the documents the agent read. |
+| `external/opencode-*` | Not replayable. The OpenCode dry run (Qwen3.8-27B, 4 December 2026): baseline, capture, shared memory and stale memory, with metrics from the OpenCode session export. |
+| `external/claude-code-03/` | Not replayable. A Claude Code session from the Gemini Day edition (older snapshot). |
 
-The graded recordings were re-graded once with `npm run regrade` after a grader fix. Two readings of
-ADR-005 are now accepted for refunding a fully refunded order. Model output and metrics are
-unchanged, and `result.json` and `metadata.json` record the regrade.
+Read the replay pair honestly: in this pair, shared memory read fewer files but used **more** input
+tokens than the baseline (two long notes went into every later request). In the OpenCode pair, it
+used 25% fewer. One pair is a demonstration, not a benchmark, which is the point of Exercise 06.
 
-To re-record (for example with a paid key and `MODEL_ID=gemini-3.6-flash`):
+To re-record (for example with another model, `MODEL_ID=moonshotai/Kimi-K3`):
 
 ```bash
 npm run lore:start
+npm run reset -- 02 --yes      # start from the seed knowledge
 npm run record -- all          # baseline → capture → (review) → shared-memory
-npm run stale-demo -- on && npm run record -- stale-memory && npm run stale-demo -- off   # optional
+npm run stale-demo -- on && npm run record -- stale-memory --force && npm run stale-demo -- off
 git add recordings && git commit -m "Re-record"
 ```
 
@@ -36,9 +40,12 @@ Or promote a good live run you already have: `npm run record -- --from <run-id> 
 Each recording directory holds the run artifacts plus `provenance.json`:
 
 ```json
-{ "recording": "baseline", "synthetic": false, "recordedAt": "…", "provider": "google", "model": "…",
+{ "recording": "baseline", "synthetic": false, "recordedAt": "…", "provider": "nebius", "model": "…",
   "harnessVersion": "1.0.0", "openloreVersion": "0.8.0", "gitCommit": "…" }
 ```
+
+`record` refuses a capture run that proposed nothing, and a graded run below 10/10 unless you pass
+`--force` (a failing stale-memory run can be the better demonstration).
 
 Replay refuses recordings marked `synthetic: true` (unit-test fixtures). It also refuses recordings
 whose application snapshot hash no longer matches `core-app/`.

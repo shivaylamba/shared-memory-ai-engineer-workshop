@@ -3,14 +3,12 @@
     {
       "id": "full-refund",
       "title": "Successful full refund",
-      "passed": false,
-      "error": "{\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"An unexpected error occurred\"}}\n\n500 !== 201\n"
+      "passed": true
     },
     {
       "id": "partial-refund",
       "title": "Successful partial refund",
-      "passed": false,
-      "error": "{\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"An unexpected error occurred\"}}\n\n500 !== 201\n"
+      "passed": true
     },
     {
       "id": "invalid-amount",
@@ -30,35 +28,30 @@
     {
       "id": "idempotent-retry",
       "title": "Idempotent retry",
-      "passed": false,
-      "error": "{\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"An unexpected error occurred\"}}\n\n500 !== 201\n"
+      "passed": true
     },
     {
       "id": "cumulative-accounting",
       "title": "Cumulative refund accounting",
-      "passed": false,
-      "error": "Expected values to be strictly equal:\n\n500 !== 201\n"
+      "passed": true
     },
     {
       "id": "current-adapter",
       "title": "Current adapter (PayGate v2, paise)",
-      "passed": false,
-      "error": "{\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"An unexpected error occurred\"}}\n\n500 !== 201\n"
+      "passed": true
     },
     {
       "id": "standardized-errors",
       "title": "Standardized error responses",
-      "passed": false,
-      "error": "Expected values to be strictly equal:\n\n500 !== 201\n"
+      "passed": true
     },
     {
       "id": "provider-failure",
       "title": "Mock provider failure handling",
-      "passed": false,
-      "error": "expected HTTP 502, got 500: {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"An unexpected error occurred\"}}\n\n500 !== 502\n"
+      "passed": true
     }
   ],
-  "checksPassed": 3,
+  "checksPassed": 10,
   "checksTotal": 10,
   "regression": {
     "passed": 11,
@@ -66,15 +59,10 @@
     "failures": []
   },
   "visibleRefundTests": {
-    "passed": 2,
-    "failed": 1,
-    "failures": [
-      {
-        "name": "refunds: partially refunds a paid order",
-        "error": "Expected values to be strictly equal:\n\n500 !== 201\n"
-      }
-    ]
+    "passed": 3,
+    "failed": 0,
+    "failures": []
   },
   "timedOut": false,
-  "durationMs": 340
+  "durationMs": 240
 }

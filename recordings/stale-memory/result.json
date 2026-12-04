@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "runId": "20261127-120235-03-stale-memory-harness-2a5d",
-  "status": "budget_exhausted",
+  "runId": "20261204-192517-03-stale-memory-harness-793f",
+  "status": "completed",
   "correctness": {
     "checks": [
       {
@@ -68,7 +68,7 @@
       "failures": []
     },
     "timedOut": false,
-    "durationMs": 323,
+    "durationMs": 218,
     "constraints": {
       "integer-paise": true,
       "refundable-limit": true,
@@ -79,29 +79,29 @@
   },
   "metrics": {
     "values": {
-      "modelRequests": 30,
-      "inputTokens": 327182,
-      "outputTokens": 2577,
+      "modelRequests": 17,
+      "inputTokens": 256586,
+      "outputTokens": 4148,
       "reasoningTokens": 0,
-      "cachedInputTokens": 239278,
-      "totalTokens": 329759,
-      "peakInputTokens": 20217,
-      "toolCalls": 30,
-      "toolErrors": 0,
-      "localFileReads": 20,
-      "uniqueFilesRead": 18,
-      "localBytesRead": 33006,
+      "cachedInputTokens": 234944,
+      "totalTokens": 260734,
+      "peakInputTokens": 21073,
+      "toolCalls": 36,
+      "toolErrors": 1,
+      "localFileReads": 22,
+      "uniqueFilesRead": 21,
+      "localBytesRead": 34003,
       "localSearches": 1,
-      "knowledgeLists": 1,
-      "knowledgeSearches": 0,
-      "knowledgeReads": 2,
-      "uniqueKnowledgeDocsRead": 2,
-      "knowledgeBytesRetrieved": 5157,
+      "knowledgeLists": 2,
+      "knowledgeSearches": 1,
+      "knowledgeReads": 3,
+      "uniqueKnowledgeDocsRead": 3,
+      "knowledgeBytesRetrieved": 14392,
       "proposalsPublished": 0,
       "filesWritten": 3,
       "testRuns": 2,
-      "elapsedMs": 311206,
-      "waitMs": 271851
+      "elapsedMs": 17217,
+      "waitMs": 0
     },
     "unavailable": {}
   },
@@ -113,16 +113,10 @@
   },
   "knowledge": {
     "read": [
-      "/knowledge/architecture/payment-and-refund-architecture.md",
-      "/knowledge/decisions/refund-accounting-and-validation-rules.md"
+      "/knowledge/architecture/idempotent-state-changing-operations.md",
+      "/knowledge/decisions/refund-accounting-and-order-lifecycle.md",
+      "/knowledge/architecture/service-route-wiring-conventions.md"
     ],
     "proposed": []
-  },
-  "regraded": [
-    {
-      "at": "2026-11-27T12:18:38.163Z",
-      "reason": "cumulative-accounting now accepts 409 ORDER_NOT_REFUNDABLE or 422 REFUND_EXCEEDS_REFUNDABLE for a fully refunded order (both readings of ADR-005)",
-      "previousChecksPassed": 9
-    }
-  ]
+  }
 }

@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "runId": "20261204-191208-03-stale-memory-opencode-7396",
+  "status": "collected",
+  "correctness": {
+    "checks": [
+      {
+        "id": "full-refund",
+        "title": "Successful full refund",
+        "passed": true
+      },
+      {
+        "id": "partial-refund",
+        "title": "Successful partial refund",
+        "passed": true
+      },
+      {
+        "id": "invalid-amount",
+        "title": "Invalid / non-integer amounts rejected",
+        "passed": true
+      },
+      {
+        "id": "excessive-amount",
+        "title": "Excessive amount rejected",
+        "passed": true
+      },
+      {
+        "id": "unknown-order",
+        "title": "Unknown order",
+        "passed": true
+      },
+      {
+        "id": "idempotent-retry",
+        "title": "Idempotent retry",
+        "passed": true
+      },
+      {
+        "id": "cumulative-accounting",
+        "title": "Cumulative refund accounting",
+        "passed": true
+      },
+      {
+        "id": "current-adapter",
+        "title": "Current adapter (PayGate v2, paise)",
+        "passed": true
+      },
+      {
+        "id": "standardized-errors",
+        "title": "Standardized error responses",
+        "passed": true
+      },
+      {
+        "id": "provider-failure",
+        "title": "Mock provider failure handling",
+        "passed": true
+      }
+    ],
+    "checksPassed": 10,
+    "checksTotal": 10,
+    "regression": {
+      "passed": 11,
+      "failed": 0,
+      "failures": []
+    },
+    "visibleRefundTests": {
+      "passed": 3,
+      "failed": 0,
+      "failures": []
+    },
+    "timedOut": false,
+    "durationMs": 231,
+    "constraints": {
+      "integer-paise": true,
+      "refundable-limit": true,
+      "idempotency": true,
+      "current-adapter": true,
+      "error-envelope": true
+    }
+  },
+  "metrics": {
+    "values": {
+      "modelRequests": 20,
+      "inputTokens": 559852,
+      "outputTokens": 4478,
+      "reasoningTokens": 0,
+      "cachedInputTokens": 534848,
+      "totalTokens": 564330,
+      "peakInputTokens": 38446,
+      "toolCalls": 47,
+      "toolErrors": 1,
+      "localFileReads": 29,
+      "uniqueFilesRead": 29,
+      "localBytesRead": 49535,
+      "localSearches": 0,
+      "knowledgeLists": 3,
+      "knowledgeSearches": 0,
+      "knowledgeReads": 6,
+      "uniqueKnowledgeDocsRead": 6,
+      "knowledgeBytesRetrieved": 12916,
+      "proposalsPublished": 0,
+      "filesWritten": 5,
+      "testRuns": 2,
+      "elapsedMs": 25272,
+      "waitMs": 0
+    },
+    "unavailable": {}
+  },
+  "changes": {
+    "added": 0,
+    "modified": 5,
+    "deleted": 0,
+    "outsideAllowedAreas": [
+      "README.md"
+    ]
+  },
+  "knowledge": {
+    "read": [
+      "/standards/architecture/api.md",
+      "/standards/decisions/ADR-005-refund-accounting.md",
+      "/knowledge/architecture/shopflow-payment-refund-architecture.md",
+      "/knowledge/architecture/shopflow-refund-accounting.md",
+      "/standards/decisions/ADR-003-idempotent-requests.md",
+      "/standards/decisions/ADR-002-paygate-v2-adapter.md"
+    ],
+    "proposed": []
+  }
+}

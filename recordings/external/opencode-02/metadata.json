@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "runId": "20261204-190937-02-capture-opencode-e894",
+  "exercise": "02",
+  "condition": "capture",
+  "interface": "external",
+  "origin": "live",
+  "controlled": true,
+  "agent": {
+    "name": "opencode",
+    "version": "1.19.6"
+  },
+  "model": {
+    "provider": "tokenfactory",
+    "id": "Qwen/Qwen3.8-27B",
+    "reportedBy": "agent"
+  },
+  "openlore": {
+    "enabled": true,
+    "identity": "opencode-capture",
+    "scope": "full",
+    "endpoint": "http://localhost:7420"
+  },
+  "snapshot": {
+    "source": "core-app",
+    "hash": "dad4d709ea27a8c81d327d4efcb32b8df1570b19457627e65f003659042311bb"
+  },
+  "prompt": {
+    "taskSha256": "da5dda54576edaeafab88cdf3133127d80793fd52b433927407a8d986a5a340c",
+    "instructionsSha256": "cd85d9657549a62e96fcc27137317bf8df86837292030669016c0f21146f881d"
+  },
+  "budgets": null,
+  "generation": null,
+  "isolation": "OpenCode in a workspace outside the repository; workspace opencode.json allows edits and shell, denies web access; not sandboxed or budgeted by the workshop",
+  "workspace": "/root/shopflow-workshop/02-capture",
+  "harnessVersion": "opencode 1.19.6",
+  "startedAt": "2026-12-04T19:09:00.343Z",
+  "finishedAt": "2026-12-04T19:09:35.981Z",
+  "host": {
+    "platform": "linux-x64",
+    "node": "v22.23.5"
+  },
+  "notes": [
+    "Collected from /root/shopflow-workshop/02-capture; prepared 2026-12-04T19:08:59.445Z."
+  ]
+}

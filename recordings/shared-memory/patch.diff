@@ -20,22 +20,17 @@
  import type { Router } from '../utils/router.ts';
  import type { RefundService } from './refund-service.ts';
  
-@@ -6,7 +8,15 @@
+@@ -6,7 +8,10 @@
  }
  
  export function registerRefundRoutes(router: Router, deps: RefundRouteDeps): void {
--  // TODO(workshop): register POST /api/orders/:orderId/refund (see docs/architecture/api.md).
+-  // TODO(workshop): register POST /api/orders/:orderId/refund (contract: /standards/architecture/api.md in OpenLore).
 -  void router;
 -  void deps;
 +  router.post('/api/orders/:orderId/refund', async (request) => {
 +    const body = requireJsonObject(request.body);
 +    const idempotencyKey = parseIdempotencyKey(body.idempotencyKey);
-+    const amount = body.amount;
-+    const result = await deps.refunds.refund({
-+      orderId: request.params.orderId!,
-+      amount,
-+      idempotencyKey,
-+    });
++    const result = await deps.refunds.refund({ orderId: request.params.orderId!, amount: body.amount, idempotencyKey });
 +    return { status: 201, body: result };
 +  });
  }
@@ -43,19 +38,18 @@
 ===================================================================
 --- a/src/refunds/refund-service.ts
 +++ b/src/refunds/refund-service.ts
-@@ -1,21 +1,24 @@
+@@ -1,15 +1,18 @@
 -import type { IdempotencyStore } from '../utils/idempotency.ts';
 -import type { Paise } from '../utils/money.ts';
 +import { AppError } from '../utils/errors.ts';
 +import { fingerprintOf, type IdempotencyStore } from '../utils/idempotency.ts';
++import { parsePositivePaise, type Paise } from '../utils/money.ts';
 +import { withRetry } from '../utils/retry.ts';
 +import { isRetryableProviderError, ProviderError, type PaymentProvider } from '../integrations/payment-provider.ts';
-+import { parsePositivePaise, type Paise } from '../utils/money.ts';
  import type { OrderRepository } from '../orders/order-repository.ts';
 -import type { OrderView } from '../orders/order.ts';
--import type { TransactionLedger } from '../payments/transaction-ledger.ts';
 +import { refundableAmountOf, toOrderView, type OrderView } from '../orders/order.ts';
-+import type { Transaction, TransactionLedger } from '../payments/transaction-ledger.ts';
+ import type { TransactionLedger } from '../payments/transaction-ledger.ts';
  
  export interface RefundServiceDeps {
    orders: OrderRepository;
@@ -67,15 +61,22 @@
  }
  
  export interface RefundInput {
-   orderId: string;
--  amount: Paise;
--  idempotencyKey: string;
-+  amount: unknown;
-+  idempotencyKey: unknown;
- }
+@@ -35,7 +38,13 @@
  
- export interface Refund {
-@@ -45,9 +48,91 @@
+ /**
+  * Refunds part or all of a paid order.
+- * Contract: /standards/architecture/api.md in the team knowledge base (OpenLore), "POST /api/orders/:orderId/refund".
++ *
++ * Follows the same conventions as PaymentService.pay:
++ *   1. amounts are integer paise (ADR-001)
++ *   2. the provider comes from createPaymentProvider() (ADR-002)
++ *   3. the whole operation is wrapped in IdempotencyStore.run (ADR-003)
++ *   4. failures are thrown as AppError and formatted by the error handler (ADR-004)
++ *   5. retryable provider errors are retried with the same idempotency key
+  */
+ export class RefundService {
+   private readonly deps: RefundServiceDeps;
+@@ -45,9 +54,74 @@
    }
  
    async refund(input: RefundInput): Promise<RefundResult> {
@@ -84,87 +85,70 @@
 -    void input;
 -    throw new Error('RefundService.refund is not implemented yet');
 +    const { orders, provider, idempotency, ledger, clock } = this.deps;
-+    const orderId = input.orderId;
 +    const amount = parsePositivePaise(input.amount);
-+    const idempotencyKey = String(input.idempotencyKey); // Note: parseIdempotencyKey can also be used if invoked from route, but input validation happens here or via helper.
-+    const scope = `refund:${orderId}`;
++    const scope = `refund:${input.orderId}`;
 +
-+    return idempotency.run(scope, idempotencyKey, fingerprintOf({ orderId, amount }), async () => {
-+      const order = orders.get(orderId);
-+
-+      if (order.status !== 'paid' && order.status !== 'partially_refunded') {
-+        throw new AppError('ORDER_NOT_REFUNDABLE', `Order ${order.id} has not been paid`, { orderId: order.id });
-+      }
-+
++    return idempotency.run(scope, input.idempotencyKey, fingerprintOf({ orderId: input.orderId, amount }), async () => {
++      const order = orders.get(input.orderId);
 +      const refundable = refundableAmountOf(order);
++      if (refundable === 0) {
++        throw new AppError('ORDER_NOT_REFUNDABLE', `Order ${order.id} is not refundable`, { orderId: order.id });
++      }
 +      if (amount > refundable) {
-+        throw new AppError('REFUND_EXCEEDS_REFUNDABLE', `Refund amount ${amount} exceeds refundable amount ${refundable}`, {
++        throw new AppError('REFUND_EXCEEDS_REFUNDABLE', `Refund of ${amount} paise exceeds the refundable ${refundable} paise`, {
 +          orderId: order.id,
-+          amount,
 +          refundableAmount: refundable,
 +        });
 +      }
 +
-+      if (!order.chargeId) {
-+        throw new AppError('INTERNAL_ERROR', `Paid order ${order.id} is missing chargeId`, { orderId: order.id });
++      const chargeId = order.chargeId;
++      if (!chargeId) {
++        throw new AppError('ORDER_NOT_REFUNDABLE', `Order ${order.id} has no provider charge to refund`, { orderId: order.id });
 +      }
 +
-+      const providerRefund = await withRetry(
-+        () =>
-+          provider.refund({
-+            chargeId: order.chargeId!,
-+            amount,
-+            reference: order.id,
-+            idempotencyKey,
-+          }),
++      const refund = await withRetry(
++        () => provider.refund({ chargeId, amount, reference: order.id, idempotencyKey: input.idempotencyKey }),
 +        { attempts: 3, isRetryable: isRetryableProviderError },
 +      ).catch((error: unknown) => {
-+        if (error instanceof AppError) throw error;
-+        throw providerRefundFailure(error, order.id);
++        throw refundProviderFailure(error, order.id);
 +      });
 +
 +      const now = clock().toISOString();
-+      const newRefundedAmount = order.refundedAmount + amount;
-+      const newStatus = newRefundedAmount === order.amount ? 'refunded' : 'partially_refunded';
-+
-+      const savedOrder = orders.save({
++      const refundedAmount = order.refundedAmount + amount;
++      const saved = orders.save({
 +        ...order,
-+        status: newStatus,
-+        refundedAmount: newRefundedAmount,
++        refundedAmount,
++        status: refundedAmount === order.amount ? 'refunded' : 'partially_refunded',
 +        updatedAt: now,
 +      });
-+
 +      const transaction = ledger.record({
 +        orderId: order.id,
 +        type: 'refund',
-+        amount: providerRefund.amount,
++        amount,
 +        provider: provider.name,
-+        providerReference: providerRefund.providerRefundId,
-+        idempotencyKey,
++        providerReference: refund.providerRefundId,
++        idempotencyKey: input.idempotencyKey,
 +        createdAt: now,
 +      });
-+
-+      const refund: Refund = {
-+        id: transaction.id,
-+        orderId: order.id,
-+        amount: providerRefund.amount,
-+        status: 'succeeded',
-+        providerRefundId: providerRefund.providerRefundId,
-+        idempotencyKey,
-+        createdAt: now,
-+      };
-+
 +      return {
-+        refund,
-+        order: toOrderView(savedOrder),
++        refund: {
++          id: transaction.id,
++          orderId: order.id,
++          amount,
++          status: 'succeeded',
++          providerRefundId: refund.providerRefundId,
++          idempotencyKey: input.idempotencyKey,
++          createdAt: now,
++        },
++        order: toOrderView(saved),
 +      };
 +    });
    }
  }
 +
-+export function providerRefundFailure(error: unknown, orderId: string): AppError {
++export function refundProviderFailure(error: unknown, orderId: string): AppError {
 +  if (error instanceof ProviderError) {
-+    return new AppError('PAYMENT_PROVIDER_ERROR', 'The payment provider could not process the request', {
++    return new AppError('PAYMENT_PROVIDER_ERROR', 'The payment provider could not process the refund', {
 +      orderId,
 +      providerCode: error.code,
 +    });

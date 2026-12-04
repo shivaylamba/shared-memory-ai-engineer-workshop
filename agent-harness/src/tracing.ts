@@ -5,6 +5,7 @@ export type TraceEventType =
   | 'run.started'
   | 'model.step'
   | 'model.wait'
+  | 'agent.nudge'
   | 'tool.call'
   | 'tool.result'
   | 'file.read'

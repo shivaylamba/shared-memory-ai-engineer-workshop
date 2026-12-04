@@ -134,7 +134,7 @@ export async function driftReport(lore: OpenLoreClient, options: { appRoot?: str
     // A note "recommends" a deprecated symbol when it names it outside a sentence that calls it
     // deprecated. The Source section only cites files and symbols, so it is not a recommendation.
     const guidance = parsed.body.split(/^##\s+Sources?\b.*$/im)[0]!.split('\n');
-    const warned = /deprecat|do not use|don't use|never use|legacy only|read-only reconciliation|superseded|avoid/i;
+    const warned = /deprecat|\bdo not\b|\bdon't\b|\bnever\b|\bavoid\b|\bmust not\b|instead of|no longer|legacy only|read-only|superseded/i;
     for (const symbol of deprecated) {
       const recommends = guidance.some((l, i) => l.includes(symbol.name) && !warned.test(l) && !warned.test(guidance[i - 1] ?? ''));
       if (recommends) findings.push({ path: doc.path, kind: 'deprecated-symbol', level: 'error', message: `recommends ${symbol.name}, which ${symbol.file} marks @deprecated` });

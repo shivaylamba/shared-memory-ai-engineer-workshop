@@ -1,5 +1,5 @@
 import { allCredentialEnvNames, createLanguageModel, resolveModelConfig } from '../../agent-harness/src/providers/index.ts';
-import { budgetsFromEnv, runHarnessExercise, type HarnessRunOutcome } from '../../agent-harness/src/run.ts';
+import { budgetsFromEnv, runHarnessExercise, temperatureFromEnv, type HarnessRunOutcome } from '../../agent-harness/src/run.ts';
 import type { TraceEvent } from '../../agent-harness/src/tracing.ts';
 import { EXERCISES } from './exercises.ts';
 import { accessFor, clientFor, readRemote, serverRunning } from './openlore.ts';
@@ -54,6 +54,7 @@ export async function runHarnessFromEnv(options: { exercise: '01' | '02' | '03';
       provider: config.provider.id,
       modelId: config.modelId,
       budgets: budgetsFromEnv(process.env),
+      temperature: temperatureFromEnv(process.env, config.provider.defaultTemperature),
       secrets: [...allCredentialEnvNames().map((n) => process.env[n]), token],
       lore,
       onEvent: options.onEvent,

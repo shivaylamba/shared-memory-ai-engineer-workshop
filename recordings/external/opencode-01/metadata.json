@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "runId": "20261204-190447-01-baseline-opencode-0c79",
+  "exercise": "01",
+  "condition": "baseline",
+  "interface": "external",
+  "origin": "live",
+  "controlled": true,
+  "agent": {
+    "name": "opencode",
+    "version": "1.19.6"
+  },
+  "model": {
+    "provider": "tokenfactory",
+    "id": "Qwen/Qwen3.8-27B",
+    "reportedBy": "agent"
+  },
+  "openlore": {
+    "enabled": false
+  },
+  "snapshot": {
+    "source": "core-app",
+    "hash": "dad4d709ea27a8c81d327d4efcb32b8df1570b19457627e65f003659042311bb"
+  },
+  "prompt": {
+    "taskSha256": "cf12a36e57ac57db81a0e6ccb23f2a7a69f030ff1d6e77c9df23d8fce78a6a78",
+    "instructionsSha256": "91d1e3fff7881481b7f79eb660972a8ed4827974cf57197a8ddf937c644096f0"
+  },
+  "budgets": null,
+  "generation": null,
+  "isolation": "OpenCode in a workspace outside the repository; workspace opencode.json allows edits and shell, denies web access; not sandboxed or budgeted by the workshop",
+  "workspace": "/root/oc-bake/Qwen_Qwen3_8-27B/01-baseline",
+  "harnessVersion": "opencode 1.19.6",
+  "startedAt": "2026-12-04T19:04:15.070Z",
+  "finishedAt": "2026-12-04T19:04:45.870Z",
+  "host": {
+    "platform": "linux-x64",
+    "node": "v22.23.5"
+  },
+  "notes": [
+    "Collected from /root/oc-bake/Qwen_Qwen3_8-27B/01-baseline; prepared 2026-12-04T19:04:13.776Z."
+  ]
+}

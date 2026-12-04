@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { loadRun } from '../../evaluation/artifacts.ts';
-import { runHarnessExercise } from '../src/run.ts';
+import { runHarnessExercise, temperatureFromEnv } from '../src/run.ts';
 import { scriptedModel } from './scripted-model.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..');
@@ -92,5 +92,31 @@ describe('harness run (synthetic scripted model)', () => {
     const outcome = await runHarnessExercise({ exercise: '01', condition: 'baseline', model, provider: 'scripted', modelId: 'x', budgets: { ...budgets, maxModelRequests: 2 }, secrets: [], runsDir, workspacesDir });
     expect(outcome.result.status).toBe('budget_exhausted');
     expect(outcome.result.metrics.values.modelRequests).toBe(2);
+  });
+
+  it('nudges a model that repeats the same tool call, and sends the configured temperature', async () => {
+    const { runsDir, workspacesDir } = dirs();
+    const model = scriptedModel([
+      ...Array.from({ length: 4 }, () => ({ calls: [{ name: 'read_file', input: { path: 'src/app.ts' } }] })),
+      { text: 'Stopping.' },
+    ]);
+    const outcome = await runHarnessExercise({ exercise: '01', condition: 'baseline', model, provider: 'scripted', modelId: 'x', budgets, temperature: 0.6, secrets: [], runsDir, workspacesDir });
+    const nudges = loadRun(outcome.runDir)!.events.filter((e) => e.type === 'agent.nudge');
+    expect(nudges.map((e) => e.repeats)).toEqual([3, 4]);
+    // The third identical result carries the nudge back to the model.
+    const toolResults = JSON.stringify(model.doGenerateCalls[3]!.prompt);
+    expect(toolResults).toContain('harness_note');
+    expect(model.doGenerateCalls.every((call) => call.temperature === 0.6)).toBe(true);
+    expect(outcome.metadata.generation?.temperature).toBe('0.6');
+  });
+});
+
+describe('harness temperature', () => {
+  it('uses AGENT_TEMPERATURE, then the provider default; "default" sends none', () => {
+    expect(temperatureFromEnv({}, 0.6)).toBe(0.6);
+    expect(temperatureFromEnv({ AGENT_TEMPERATURE: '0.2' }, 0.6)).toBe(0.2);
+    expect(temperatureFromEnv({ AGENT_TEMPERATURE: 'default' }, 0.6)).toBeUndefined();
+    expect(temperatureFromEnv({ AGENT_TEMPERATURE: '7' }, 0.6)).toBe(0.6);
+    expect(temperatureFromEnv({}, undefined)).toBeUndefined();
   });
 });

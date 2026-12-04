@@ -1,9 +1,10 @@
-# Solution 04: How to read the comparison
+# Solution 06: How to read the comparison
 
 `npm run evaluate` prints measured values only. There is no "expected" result to copy. Read it in this order:
 
-1. **Is the pair controlled?** Same interface (harness), provider, model, snapshot, task prompt,
-   budgets and harness version. If not, say so and use the portability report instead.
+1. **Is the pair controlled?** Same interface (OpenCode or the harness), provider, model, snapshot,
+   task prompt, budgets and agent version. An OpenCode run counts as controlled only when the
+   workshop prompt was the session's only message. If not, say so and use the portability report instead.
 2. **Correctness:** hidden checks (of 10), regression failures, constraints respected (of 5). A
    memory setup that makes runs cheaper but less correct is a regression.
 3. **Context:** sum of input tokens across requests (each request resends the history), the largest
@@ -22,3 +23,19 @@ Stale-knowledge discussion (`npm run stale-demo -- on`): the stale note claims `
 but has `verified_at: 2023-07-11` and cites a 2023 runbook. Mitigations: show provenance and freshness
 in notes, tell agents to verify claims against code, review notes when the cited source changes, and
 keep history (`lore history`) to see who changed what.
+
+## Example: the instructor's dry run (4 December 2026)
+
+OpenCode 1.19.6, `tokenfactory/Qwen/Qwen3.8-27B`, one run per condition. Your numbers will differ.
+
+| Metric | Baseline (01) | Shared memory (03) |
+|---|---|---|
+| Hidden checks | 10/10 | 10/10 |
+| File reads | 57 | 25 (-56%) |
+| Input tokens (sum) | 741,047 | 556,509 (-25%) |
+| Model requests | 23 | 20 |
+| Knowledge documents read | 0 | 6 |
+| Elapsed | 30.8 s | 24.2 s |
+
+The capture run that produced the knowledge cost 763,064 input tokens, about four times the saving.
+It pays back only if many sessions reuse the notes.

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "runId": "20261127-120235-03-stale-memory-harness-2a5d",
+  "runId": "20261204-192517-03-stale-memory-harness-793f",
   "exercise": "03",
   "condition": "shared-memory",
   "label": "stale-memory",
@@ -12,8 +12,8 @@
     "version": "1.0.0"
   },
   "model": {
-    "provider": "google",
-    "id": "gemini-3.5-flash-lite",
+    "provider": "nebius",
+    "id": "Qwen/Qwen3.8-27B",
     "reportedBy": "harness"
   },
   "openlore": {
@@ -25,33 +25,29 @@
   },
   "snapshot": {
     "source": "core-app",
-    "hash": "0a9cb6e31097d7276f3c254a7adc25e51455f725aa341c5529b61768b7ba28be"
+    "hash": "dad4d709ea27a8c81d327d4efcb32b8df1570b19457627e65f003659042311bb"
   },
   "prompt": {
     "taskSha256": "cf12a36e57ac57db81a0e6ccb23f2a7a69f030ff1d6e77c9df23d8fce78a6a78",
-    "instructionsSha256": "34b762adb44623fbf8dbe26f401c037be6d3cc39ae650fb9d6e9aed88c8b5cd9"
+    "instructionsSha256": "407ac2c831c4ae5914ca18e838c9644efb44048ffaf52421d5369494380e479a"
   },
   "budgets": {
     "maxModelRequests": 30,
-    "maxToolCalls": 60,
+    "maxToolCalls": 100,
     "maxRuntimeMs": 300000
   },
   "generation": {
-    "temperature": "provider default",
+    "temperature": "0.6",
     "maxOutputTokens": "provider default",
-    "maxRetries": 2,
-    "requestsPerMinute": 5
+    "maxRetries": 2
   },
   "isolation": "harness: workspace-confined tools, no shell, sandboxed test runs (Node permission model, scrubbed env)",
-  "workspace": "/Users/shivaylamba/Downloads/gemini-shared-agent-memory-workshop/.workshop/workspaces/03-shared-memory",
+  "workspace": "/home/user/shared-memory-ai-engineer-workshop/.workshop/workspaces/03-shared-memory",
   "harnessVersion": "1.0.0",
-  "startedAt": "2026-11-27T12:02:35.287Z",
+  "startedAt": "2026-12-04T19:25:17.629Z",
   "host": {
-    "platform": "darwin-arm64",
-    "node": "v24.22.2"
+    "platform": "linux-x64",
+    "node": "v22.23.5"
   },
-  "finishedAt": "2026-11-27T12:07:46.506Z",
-  "notes": [
-    "Re-graded 2026-11-27: cumulative-accounting now accepts 409 ORDER_NOT_REFUNDABLE or 422 REFUND_EXCEEDS_REFUNDABLE for a fully refunded order (both readings of ADR-005)"
-  ]
+  "finishedAt": "2026-12-04T19:25:34.854Z"
 }

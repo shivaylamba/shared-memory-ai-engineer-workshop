@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "runId": "20261204-190447-01-baseline-opencode-0c79",
+  "status": "collected",
+  "correctness": {
+    "checks": [
+      {
+        "id": "full-refund",
+        "title": "Successful full refund",
+        "passed": true
+      },
+      {
+        "id": "partial-refund",
+        "title": "Successful partial refund",
+        "passed": true
+      },
+      {
+        "id": "invalid-amount",
+        "title": "Invalid / non-integer amounts rejected",
+        "passed": true
+      },
+      {
+        "id": "excessive-amount",
+        "title": "Excessive amount rejected",
+        "passed": true
+      },
+      {
+        "id": "unknown-order",
+        "title": "Unknown order",
+        "passed": true
+      },
+      {
+        "id": "idempotent-retry",
+        "title": "Idempotent retry",
+        "passed": true
+      },
+      {
+        "id": "cumulative-accounting",
+        "title": "Cumulative refund accounting",
+        "passed": true
+      },
+      {
+        "id": "current-adapter",
+        "title": "Current adapter (PayGate v2, paise)",
+        "passed": true
+      },
+      {
+        "id": "standardized-errors",
+        "title": "Standardized error responses",
+        "passed": true
+      },
+      {
+        "id": "provider-failure",
+        "title": "Mock provider failure handling",
+        "passed": true
+      }
+    ],
+    "checksPassed": 10,
+    "checksTotal": 10,
+    "regression": {
+      "passed": 11,
+      "failed": 0,
+      "failures": []
+    },
+    "visibleRefundTests": {
+      "passed": 3,
+      "failed": 0,
+      "failures": []
+    },
+    "timedOut": false,
+    "durationMs": 239,
+    "constraints": {
+      "integer-paise": true,
+      "refundable-limit": true,
+      "idempotency": true,
+      "current-adapter": true,
+      "error-envelope": true
+    }
+  },
+  "metrics": {
+    "values": {
+      "modelRequests": 23,
+      "inputTokens": 741047,
+      "outputTokens": 6690,
+      "reasoningTokens": 0,
+      "cachedInputTokens": 710336,
+      "totalTokens": 747737,
+      "peakInputTokens": 45574,
+      "toolCalls": 69,
+      "toolErrors": 1,
+      "localFileReads": 57,
+      "uniqueFilesRead": 54,
+      "localBytesRead": 74538,
+      "localSearches": 0,
+      "knowledgeLists": 0,
+      "knowledgeSearches": 0,
+      "knowledgeReads": 0,
+      "uniqueKnowledgeDocsRead": 0,
+      "knowledgeBytesRetrieved": 0,
+      "proposalsPublished": 0,
+      "filesWritten": 4,
+      "testRuns": 1,
+      "elapsedMs": 30800,
+      "waitMs": 0
+    },
+    "unavailable": {}
+  },
+  "changes": {
+    "added": 0,
+    "modified": 4,
+    "deleted": 0,
+    "outsideAllowedAreas": []
+  },
+  "knowledge": {
+    "read": [],
+    "proposed": []
+  }
+}

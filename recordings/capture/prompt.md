@@ -9,13 +9,15 @@ When you finish, summarise what you changed and list the files or documents you 
 
 Use only the provided tools to inspect and change the repository.
 
+The knowledge base already holds the architecture group's standards and decision records under /standards (read-only). Do not copy them: link to them in `source`, and capture what a developer or agent needs to apply them in this repository (which functions, files, error codes and tests to use).
+
 Write each note in this format (one topic per note, at most about 60 lines):
 
 ---
 title: <short title>
 status: current
 category: <architecture | decisions | runbooks>
-source: [<repository paths that prove it, e.g. src/utils/idempotency.ts>]
+source: [<repository paths or /standards documents that prove it, e.g. src/utils/idempotency.ts, /standards/decisions/ADR-003-idempotent-requests.md>]
 verified_at: <today's date, YYYY-MM-DD>
 tags: [<keywords>]
 ---
@@ -29,9 +31,9 @@ tags: [<keywords>]
 ## Source
 <bullet list of the files or ADRs that support this note>
 
-Every `source` path must exist in the repository. Never include credentials, conversation transcripts or speculative claims you did not verify in the code.
+Every `source` path must exist in the repository or in /standards. Never include credentials, conversation transcripts or speculative claims you did not verify in the code.
 
-Publish each note with the propose_knowledge tool. Notes go into a review inbox; a human maintainer decides what becomes shared knowledge.
+Read the standards with the list_knowledge, search_knowledge and read_knowledge tools. Publish each note with the propose_knowledge tool. Notes go into a review inbox; a human maintainer decides what becomes shared knowledge.
 
 ## Task
 

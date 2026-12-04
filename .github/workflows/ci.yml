@@ -42,6 +42,27 @@ jobs:
           WORKSHOP_MODE=external npm run doctor
           npm run lore:stop
 
+  installers:
+    name: OpenLore installer (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Standalone installer (macOS, Linux)
+        if: runner.os != 'Windows'
+        run: |
+          sh scripts/install-openlore.sh
+          .workshop/bin/openlore version
+      - name: Standalone installer (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          powershell -ExecutionPolicy Bypass -File scripts\install-openlore.ps1
+          .workshop\bin\openlore.exe version
+
   live-smoke:
     name: Live provider smoke tests (optional)
     runs-on: ubuntu-latest
@@ -49,7 +70,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        provider: [google, openai, anthropic]
+        provider: [nebius, google, openai, anthropic]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -60,9 +81,13 @@ jobs:
       - name: Smoke test ${{ matrix.provider }}
         env:
           MODEL_PROVIDER: ${{ matrix.provider }}
+          NEBIUS_API_KEY: ${{ secrets.NEBIUS_API_KEY }}
           GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GOOGLE_GENERATIVE_AI_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
-          if [ -z "$GOOGLE_GENERATIVE_AI_API_KEY$OPENAI_API_KEY$ANTHROPIC_API_KEY" ]; then echo "No provider secrets configured; skipping."; exit 0; fi
+          case "${{ matrix.provider }}" in
+            nebius) KEY="$NEBIUS_API_KEY" ;; google) KEY="$GOOGLE_GENERATIVE_AI_API_KEY" ;; openai) KEY="$OPENAI_API_KEY" ;; anthropic) KEY="$ANTHROPIC_API_KEY" ;;
+          esac
+          if [ -z "$KEY" ]; then echo "No secret configured for ${{ matrix.provider }}; skipping."; exit 0; fi
           npm run smoke || echo "::warning::live smoke test failed for ${{ matrix.provider }}"

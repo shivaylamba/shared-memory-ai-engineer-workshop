@@ -23,6 +23,8 @@ export interface HarnessRunOptions {
   provider: string;
   modelId: string;
   budgets: Budgets;
+  /** Sampling temperature (undefined: the provider default). */
+  temperature?: number;
   /** Values to scrub from traces (API keys, tokens). */
   secrets: (string | undefined)[];
   lore?: { client: OpenLoreClient; identity: string; scope: 'read' | 'full'; endpoint: string };
@@ -41,6 +43,14 @@ export interface HarnessRunOutcome {
   result: RunResult;
 }
 
+/** AGENT_TEMPERATURE overrides the provider's default; "default" sends none. */
+export function temperatureFromEnv(env: Record<string, string | undefined>, providerDefault?: number): number | undefined {
+  const raw = env.AGENT_TEMPERATURE?.trim();
+  if (raw === 'default') return undefined;
+  const value = raw ? Number(raw) : NaN;
+  return Number.isFinite(value) && value >= 0 && value <= 2 ? value : providerDefault;
+}
+
 export function budgetsFromEnv(env: Record<string, string | undefined>): Budgets {
   const num = (name: string, fallback: number) => {
     const value = Number(env[name]);
@@ -48,7 +58,7 @@ export function budgetsFromEnv(env: Record<string, string | undefined>): Budgets
   };
   return {
     maxModelRequests: num('AGENT_MAX_MODEL_REQUESTS', 30),
-    maxToolCalls: num('AGENT_MAX_TOOL_CALLS', 60),
+    maxToolCalls: num('AGENT_MAX_TOOL_CALLS', 100),
     maxRuntimeMs: num('AGENT_MAX_RUNTIME_SECONDS', 300) * 1000,
   };
 }
@@ -85,7 +95,7 @@ export async function runHarnessExercise(options: HarnessRunOptions): Promise<Ha
     snapshot: { source: 'core-app', hash: snapshotHash },
     prompt: { taskSha256: sha256(prompt), instructionsSha256: sha256(instructions) },
     budgets: options.budgets,
-    generation: { temperature: 'provider default', maxOutputTokens: 'provider default', maxRetries: 2, ...(pacing.requestsPerMinute ? { requestsPerMinute: pacing.requestsPerMinute } : {}) },
+    generation: { temperature: options.temperature !== undefined ? String(options.temperature) : 'provider default', maxOutputTokens: 'provider default', maxRetries: 2, ...(pacing.requestsPerMinute ? { requestsPerMinute: pacing.requestsPerMinute } : {}) },
     isolation: 'harness: workspace-confined tools, no shell, sandboxed test runs (Node permission model, scrubbed env)',
     workspace: workspaceDir,
     harnessVersion: HARNESS_VERSION,
@@ -108,7 +118,7 @@ export async function runHarnessExercise(options: HarnessRunOptions): Promise<Ha
   };
 
   tracer.emit('run.started', { runId, condition: options.condition, provider: options.provider, model: options.modelId, tools: toolsFor(options.condition).map((t) => t.name) });
-  const outcome = await runAgent({ model: options.model, instructions, prompt, tools: toolsFor(options.condition), ctx, budgets: options.budgets, pacing });
+  const outcome = await runAgent({ model: options.model, instructions, prompt, tools: toolsFor(options.condition), ctx, budgets: options.budgets, pacing, temperature: options.temperature });
   if (outcome.status === 'failed') tracer.emit('run.failed', { error: outcome.error });
   else tracer.emit('run.completed', { status: outcome.status, steps: outcome.steps, toolCalls: outcome.toolCalls });
 

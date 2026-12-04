@@ -25,6 +25,8 @@ export interface AgentRunOptions {
   tools: HarnessTool[];
   ctx: ToolContext;
   budgets: Budgets;
+  /** Sampling temperature; undefined leaves the provider default. */
+  temperature?: number;
   /** Provider-call retries handled by the AI SDK (default 2). */
   maxRetries?: number;
   /** Rate-limit handling; see pacing.ts. Waits are traced as model.wait events. */
@@ -68,6 +70,8 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
   const { tracer } = ctx;
   let toolCalls = 0;
   let callSeq = 0;
+  let lastSignature = '';
+  let repeats = 0;
   let steps = 0;
   let lastFinishReason: string | undefined;
   let finalText = '';
@@ -88,7 +92,16 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
         }
         const started = Date.now();
         try {
-          const output = await harnessTool.execute(input, ctx);
+          let output = await harnessTool.execute(input, ctx);
+          // Loop guard: the same call with the same input, again and again, gets a nudge with its result.
+          const signature = `${harnessTool.name} ${JSON.stringify(input)}`;
+          repeats = signature === lastSignature ? repeats + 1 : 0;
+          lastSignature = signature;
+          if (repeats >= 2) {
+            const note = `You have made this exact ${harnessTool.name} call ${repeats + 1} times in a row and the result has not changed. Do not repeat it: take the next step (write your change, run the tests) or finish.`;
+            tracer.emit('agent.nudge', { callId, name: harnessTool.name, repeats: repeats + 1 });
+            output = { ...output, harness_note: note };
+          }
           tracer.emit('tool.result', { callId, name: harnessTool.name, ok: true, durationMs: Date.now() - started, outputBytes: Buffer.byteLength(JSON.stringify(output)) });
           return output;
         } catch (error) {
@@ -127,6 +140,7 @@ export async function runAgent(options: AgentRunOptions): Promise<AgentRunResult
       stopWhen: [isStepCount(budgets.maxModelRequests), () => toolCalls > budgets.maxToolCalls],
       abortSignal: abort.signal,
       maxRetries: options.maxRetries ?? 2,
+      ...(options.temperature !== undefined ? { temperature: options.temperature } : {}),
       onStepEnd: (step) => {
         steps++;
         lastFinishReason = step.finishReason;

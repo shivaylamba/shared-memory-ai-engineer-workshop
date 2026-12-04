@@ -10,14 +10,15 @@ import { CORE_APP, EXERCISES_DIR, RECORDINGS_DIR, ROOT, SCRATCH_DIR, SOLUTION_WO
 import { box, c, command, fail, heading, parseArgs } from './lib/ui.ts';
 
 /**
- * npm run solution -- <01-04>
+ * npm run solution -- <01-06>
  * Reference solutions run in their own workspace (.workshop/solutions/<nn>) and never touch your work.
  */
 const { positional } = parseArgs(process.argv.slice(2));
 const id = normaliseExerciseId(positional[0]);
 if (!id) fail('Which solution?', 'Usage: npm run solution -- 01');
 const info = EXERCISES[id];
-box(`Solution ${id} — ${info.title}`, [`Reference material: solutions/${id === '01' ? '01-amnesiac-agent' : id === '02' ? '02-capture-knowledge' : id === '03' ? '03-share-knowledge' : '04-evaluate-memory'}/README.md`]);
+const SOLUTION_SLUGS = { '01': '01-amnesiac-agent', '02': '02-capture-knowledge', '03': '03-share-knowledge', '04': '04-memory-lifecycle', '05': '05-access-and-review', '06': '06-evaluate-memory' } as const;
+box(`Solution ${id} — ${info.title}`, [`Reference material: solutions/${SOLUTION_SLUGS[id]}/README.md`]);
 
 async function referenceImplementation(): Promise<void> {
   const dir = join(SOLUTION_WORKSPACES, id!);
@@ -56,9 +57,12 @@ try {
       console.log(`  ${issues.length ? c.red('✖') : c.green('✔')} /knowledge/${relative(root, file).split('\\').join('/')}  ${c.dim(String(parsed?.frontmatter.title ?? ''))}`);
     }
     console.log(`\nLoad them into OpenLore (keeps notes you already approved; --replace overwrites them): ${command('npm run checkpoint -- 02')}`);
+  } else if (id === '04' || id === '05') {
+    heading(id === '04' ? 'What you should have seen' : 'What each identity can do, and what review looks like');
+    console.log(readFileSync(join(SOLUTIONS_DIR, SOLUTION_SLUGS[id], 'README.md'), 'utf8').split('\n').slice(0, 60).join('\n'));
   } else {
     heading('How to read Experiment A');
-    console.log(readFileSync(join(SOLUTIONS_DIR, '04-evaluate-memory', 'README.md'), 'utf8').split('\n').slice(0, 40).join('\n'));
+    console.log(readFileSync(join(SOLUTIONS_DIR, '06-evaluate-memory', 'README.md'), 'utf8').split('\n').slice(0, 40).join('\n'));
     console.log(`\nRun it: ${command('npm run evaluate')}`);
   }
 } catch (error) {

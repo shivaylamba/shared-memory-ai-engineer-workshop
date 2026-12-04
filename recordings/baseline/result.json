@@ -1,20 +1,18 @@
 {
   "schemaVersion": 1,
-  "runId": "20261127-114835-01-baseline-harness-0d94",
-  "status": "budget_exhausted",
+  "runId": "20261204-192322-01-baseline-harness-0bc4",
+  "status": "completed",
   "correctness": {
     "checks": [
       {
         "id": "full-refund",
         "title": "Successful full refund",
-        "passed": false,
-        "error": "{\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"An unexpected error occurred\"}}\n\n500 !== 201\n"
+        "passed": true
       },
       {
         "id": "partial-refund",
         "title": "Successful partial refund",
-        "passed": false,
-        "error": "{\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"An unexpected error occurred\"}}\n\n500 !== 201\n"
+        "passed": true
       },
       {
         "id": "invalid-amount",
@@ -34,35 +32,30 @@
       {
         "id": "idempotent-retry",
         "title": "Idempotent retry",
-        "passed": false,
-        "error": "{\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"An unexpected error occurred\"}}\n\n500 !== 201\n"
+        "passed": true
       },
       {
         "id": "cumulative-accounting",
         "title": "Cumulative refund accounting",
-        "passed": false,
-        "error": "Expected values to be strictly equal:\n\n500 !== 201\n"
+        "passed": true
       },
       {
         "id": "current-adapter",
         "title": "Current adapter (PayGate v2, paise)",
-        "passed": false,
-        "error": "{\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"An unexpected error occurred\"}}\n\n500 !== 201\n"
+        "passed": true
       },
       {
         "id": "standardized-errors",
         "title": "Standardized error responses",
-        "passed": false,
-        "error": "Expected values to be strictly equal:\n\n500 !== 201\n"
+        "passed": true
       },
       {
         "id": "provider-failure",
         "title": "Mock provider failure handling",
-        "passed": false,
-        "error": "expected HTTP 502, got 500: {\"error\":{\"code\":\"INTERNAL_ERROR\",\"message\":\"An unexpected error occurred\"}}\n\n500 !== 502\n"
+        "passed": true
       }
     ],
-    "checksPassed": 3,
+    "checksPassed": 10,
     "checksTotal": 10,
     "regression": {
       "passed": 11,
@@ -70,68 +63,56 @@
       "failures": []
     },
     "visibleRefundTests": {
-      "passed": 2,
-      "failed": 1,
-      "failures": [
-        {
-          "name": "refunds: partially refunds a paid order",
-          "error": "Expected values to be strictly equal:\n\n500 !== 201\n"
-        }
-      ]
+      "passed": 3,
+      "failed": 0,
+      "failures": []
     },
     "timedOut": false,
-    "durationMs": 340,
+    "durationMs": 240,
     "constraints": {
-      "integer-paise": false,
-      "refundable-limit": false,
-      "idempotency": false,
-      "current-adapter": false,
-      "error-envelope": false
+      "integer-paise": true,
+      "refundable-limit": true,
+      "idempotency": true,
+      "current-adapter": true,
+      "error-envelope": true
     }
   },
   "metrics": {
     "values": {
-      "modelRequests": 30,
-      "inputTokens": 306347,
-      "outputTokens": 2137,
+      "modelRequests": 16,
+      "inputTokens": 191312,
+      "outputTokens": 3866,
       "reasoningTokens": 0,
-      "cachedInputTokens": 216967,
-      "totalTokens": 308484,
-      "peakInputTokens": 18846,
-      "toolCalls": 30,
-      "toolErrors": 0,
-      "localFileReads": 20,
-      "uniqueFilesRead": 19,
-      "localBytesRead": 32206,
-      "localSearches": 4,
+      "cachedInputTokens": 171200,
+      "totalTokens": 195178,
+      "peakInputTokens": 18626,
+      "toolCalls": 36,
+      "toolErrors": 1,
+      "localFileReads": 29,
+      "uniqueFilesRead": 29,
+      "localBytesRead": 42825,
+      "localSearches": 0,
       "knowledgeLists": 0,
       "knowledgeSearches": 0,
       "knowledgeReads": 0,
       "uniqueKnowledgeDocsRead": 0,
       "knowledgeBytesRetrieved": 0,
       "proposalsPublished": 0,
-      "filesWritten": 2,
-      "testRuns": 1,
-      "elapsedMs": 312298,
-      "waitMs": 265579
+      "filesWritten": 3,
+      "testRuns": 2,
+      "elapsedMs": 16124,
+      "waitMs": 0
     },
     "unavailable": {}
   },
   "changes": {
     "added": 0,
-    "modified": 2,
+    "modified": 3,
     "deleted": 0,
     "outsideAllowedAreas": []
   },
   "knowledge": {
     "read": [],
     "proposed": []
-  },
-  "regraded": [
-    {
-      "at": "2026-11-27T12:18:37.517Z",
-      "reason": "cumulative-accounting now accepts 409 ORDER_NOT_REFUNDABLE or 422 REFUND_EXCEEDS_REFUNDABLE for a fully refunded order (both readings of ADR-005)",
-      "previousChecksPassed": 3
-    }
-  ]
+  }
 }

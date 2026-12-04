@@ -19,6 +19,8 @@ export const nebius: ProviderDefinition = {
   credentialRequired: true,
   requiredEnv: [],
   docsUrl: 'https://tokenfactory.nebius.com/',
+  // Qwen and Kimi recommend 0.6 for agentic use; OpenCode applies similar per-model defaults.
+  defaultTemperature: 0.6,
   createModel(modelId, settings) {
     const baseURL = (settings.baseURL ?? (settings.env.NEBIUS_BASE_URL?.trim() || NEBIUS_BASE_URL)).replace(/\/+$/, '');
     const provider = createOpenAICompatible({

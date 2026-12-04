@@ -1,11 +1,10 @@
 {
   "recording": "baseline",
   "synthetic": false,
-  "recordedAt": "2026-11-27T11:48:35.293Z",
-  "recordedBy": "shivaylamba",
-  "provider": "google",
-  "model": "gemini-3.5-flash-lite",
+  "recordedAt": "2026-12-04T19:23:22.812Z",
+  "provider": "nebius",
+  "model": "Qwen/Qwen3.8-27B",
   "harnessVersion": "1.0.0",
   "openloreVersion": "0.8.0",
-  "gitCommit": "26f4b19"
+  "gitCommit": "46271a8"
 }

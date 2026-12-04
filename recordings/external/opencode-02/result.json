@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "runId": "20261204-190937-02-capture-opencode-e894",
+  "status": "collected",
+  "correctness": null,
+  "correctnessUnavailable": "capture runs do not implement the endpoint",
+  "metrics": {
+    "values": {
+      "modelRequests": 24,
+      "inputTokens": 763064,
+      "outputTokens": 8209,
+      "reasoningTokens": 0,
+      "cachedInputTokens": 723328,
+      "totalTokens": 771273,
+      "peakInputTokens": 43242,
+      "toolCalls": 56,
+      "toolErrors": 2,
+      "localFileReads": 29,
+      "uniqueFilesRead": 29,
+      "localBytesRead": 52529,
+      "localSearches": 1,
+      "knowledgeLists": 5,
+      "knowledgeSearches": 0,
+      "knowledgeReads": 11,
+      "uniqueKnowledgeDocsRead": 11,
+      "knowledgeBytesRetrieved": 13950,
+      "proposalsPublished": 0,
+      "filesWritten": 0,
+      "testRuns": 1,
+      "elapsedMs": 35638,
+      "waitMs": 0
+    },
+    "unavailable": {}
+  },
+  "changes": {
+    "added": 0,
+    "modified": 0,
+    "deleted": 0,
+    "outsideAllowedAreas": []
+  },
+  "knowledge": {
+    "read": [
+      "/standards/README.md",
+      "/standards/architecture/overview.md",
+      "/standards/architecture/api.md",
+      "/standards/decisions/README.md",
+      "/standards/engineering/typescript-on-node.md",
+      "/standards/decisions/ADR-001-integer-paise.md",
+      "/standards/decisions/ADR-002-paygate-v2-adapter.md",
+      "/standards/decisions/ADR-003-idempotent-requests.md",
+      "/standards/decisions/ADR-004-standard-error-envelope.md",
+      "/standards/decisions/ADR-005-refund-accounting.md",
+      "/proposals/inbox/README.md",
+      "/knowledge/README.md"
+    ],
+    "proposed": []
+  }
+}

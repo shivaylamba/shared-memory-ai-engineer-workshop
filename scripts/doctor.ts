@@ -7,7 +7,7 @@ import { availableRecordings } from '../evaluation/recordings.ts';
 import { runNodeTests } from '../evaluation/sandbox/run-node-tests.ts';
 import { hashSnapshot } from '../evaluation/snapshot.ts';
 import { readWorkshopConfig } from './lib/env.ts';
-import { accessFor, clientFor, findBinary, LOCK, maintainerClient, ports, portInUse, readRemote, serverRunning } from './lib/openlore.ts';
+import { accessFor, clientFor, findBinary, LOCK, localEndpoint, maintainerClient, ports, portInUse, readRemote, serverRunning } from './lib/openlore.ts';
 import { CORE_APP, EXERCISES_DIR, RECORDINGS_DIR, ROOT } from './lib/paths.ts';
 import { smokeTestProvider } from './lib/smoke.ts';
 import { opencodeModel, opencodeVersion } from './lib/opencode.ts';
@@ -114,12 +114,23 @@ if (live) {
       const readerOk = readerView.exitCode === 0 && readerView.stdout.includes('knowledge') && !readerView.stdout.includes('proposals');
       const captureOk = captureView.exitCode === 0 && /proposals\s+publish/.test(captureView.stdout);
       let maintainerOk = true;
+      let passkeys = -1;
       if (!remote) {
         const maintainer = maintainerClient();
         maintainerOk = (await maintainer.exec('test -d /knowledge')).exitCode === 0;
+        const list = await maintainer.exec('passkey list');
+        if (list.exitCode === 0) passkeys = list.stdout.split('\n').filter((l) => /\bmaintainer\b/.test(l)).length;
         await maintainer.close();
       }
-      if (readerOk && captureOk && maintainerOk) status('OpenLore connection', 'PASS', `${remote ? remote.endpoint : `localhost:${ports().http}`}; ${readerAccess.identity} reads /knowledge, ${captureAccess.identity} publishes to the inbox`);
+      if (readerOk && captureOk && maintainerOk) {
+        status('OpenLore connection', 'PASS', `${remote ? remote.endpoint : `localhost:${ports().http}`}; ${readerAccess.identity} reads /knowledge, ${captureAccess.identity} publishes to the inbox`);
+        // The UI checkpoint: everyone has the OpenLore dashboard open before the exercises start.
+        if (passkeys > 0) status('OpenLore dashboard', 'PASS', `passkey registered; ${localEndpoint()}/dashboard/`);
+        else if (passkeys === 0) {
+          status('OpenLore dashboard', 'WARN', 'not opened yet (no passkey registered)');
+          advice.push(`Open the OpenLore dashboard (setup checkpoint): ${command('npm run lore:ui')}`);
+        }
+      }
       else {
         status('OpenLore connection', 'FAIL', 'unexpected access rights; rerun `npm run lore:start`');
         blocking.push('OpenLore access check failed');

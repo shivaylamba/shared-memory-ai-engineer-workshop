@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { allCredentialEnvNames, createLanguageModel, resolveModelConfig } from '../agent-harness/src/providers/index.ts';
-import { budgetsFromEnv, HARNESS_VERSION, runHarnessExercise } from '../agent-harness/src/run.ts';
+import { budgetsFromEnv, temperatureFromEnv, HARNESS_VERSION, runHarnessExercise } from '../agent-harness/src/run.ts';
 import { listRuns, type LoadedRun } from '../evaluation/artifacts.ts';
 import { RECORDING_NAMES, type Provenance, type RecordingName } from '../evaluation/recordings.ts';
 import { printEvent } from './lib/live-view.ts';
@@ -71,6 +71,7 @@ async function recordLive(name: RecordingName): Promise<void> {
     provider: config!.provider.id,
     modelId: config!.modelId,
     budgets: budgetsFromEnv(process.env),
+    temperature: temperatureFromEnv(process.env, config!.provider.defaultTemperature),
     secrets: [...allCredentialEnvNames().map((n) => process.env[n]), token],
     lore,
     onEvent: printEvent,
@@ -78,6 +79,13 @@ async function recordLive(name: RecordingName): Promise<void> {
   await lore?.client.close();
   printRunSummary(outcome.metadata, outcome.result, outcome.runDir);
   if (outcome.result.status === 'failed') fail('The run failed; nothing was recorded.');
+  // A recording is replayed to the whole room: keep only runs that show what the exercise is about.
+  const proposed = outcome.result.metrics.values.proposalsPublished ?? 0;
+  if (name === 'capture' && proposed === 0) fail('The capture run proposed no notes; nothing was recorded.', `Record again: ${command('npm run record -- capture')}`);
+  const grade = outcome.result.correctness;
+  if (name !== 'capture' && grade && grade.checksPassed < grade.checksTotal && !flags.force) {
+    fail(`The run passed ${grade.checksPassed}/${grade.checksTotal} hidden checks; nothing was recorded.`, `Record again, or keep it anyway with ${command(`npm run record -- ${name} --force`)} (a failing run can be a useful demonstration).`);
+  }
   const run = listRuns(RUNS_DIR).find((r) => r.metadata.runId === outcome.runId)!;
   saveRecording(name, run);
 }

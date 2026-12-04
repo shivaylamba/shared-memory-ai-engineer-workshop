@@ -81,6 +81,9 @@ describe.skipIf(!binary || binary.version !== LOCK.version)(`OpenLore ${LOCK.ver
     tokens['harness-capture'] = mint('harness-capture', 'full');
     tokens['harness-reader'] = mint('harness-reader', 'read');
     tokens['maintainer'] = mint('maintainer', 'full');
+    tokens['opencode-reader'] = mint('opencode-reader', 'read');
+    tokens['opencode-payments'] = mint('opencode-payments', 'read');
+    tokens['payments-dev'] = mint('payments-dev', 'full');
   });
 
   afterAll(() => {
@@ -100,6 +103,43 @@ describe.skipIf(!binary || binary.version !== LOCK.version)(`OpenLore ${LOCK.ver
     const capture = client('harness-capture');
     expect((await capture.exec('echo x > /knowledge/x.md')).stderr).toMatch(/read-only/);
     await capture.close();
+  });
+
+  it('keeps team notes private: invisible to other agents, readable by the team agent, writable by the team', async () => {
+    const reader = client('opencode-reader');
+    expect((await reader.exec('ls /teams/payments')).exitCode).not.toBe(0);
+    expect((await reader.exec('cat /standards/decisions/ADR-002-paygate-v2-adapter.md')).exitCode).toBe(0);
+    await reader.close();
+    const teamAgent = client('opencode-payments');
+    expect((await teamAgent.exec('cat /teams/payments/paygate-v1-shutdown.md')).stdout).toContain('PayGate v1');
+    expect((await teamAgent.exec('echo x > /teams/payments/x.md')).exitCode).not.toBe(0);
+    await teamAgent.close();
+    const dev = client('payments-dev');
+    expect((await dev.exec("echo 'note' > /teams/payments/standup.md")).exitCode).toBe(0);
+    expect((await dev.exec('echo x > /standards/x.md')).exitCode).not.toBe(0);
+    await dev.close();
+    const maintainer = client('maintainer');
+    expect((await maintainer.exec('ls /teams/payments')).exitCode).not.toBe(0);
+    await maintainer.close();
+  });
+
+  it('finds a stale note with the drift check and retires it in one attributed write', async () => {
+    const { driftReport, retireNote, writeLoreFile } = await import('../../scripts/lib/lifecycle.ts');
+    const maintainer = client('maintainer');
+    const path = '/knowledge/decisions/payment-provider.md';
+    await maintainer.exec('mkdir -p /knowledge/decisions');
+    await writeLoreFile(maintainer, path, readFileSync(join(ROOT, 'openlore', 'stale-demo', 'payment-provider.stale.md'), 'utf8'));
+    const before = await driftReport(maintainer);
+    expect(before.findings.filter((f) => f.path === path).map((f) => f.kind)).toEqual(expect.arrayContaining(['superseded-source', 'deprecated-symbol', 'conflict']));
+    const history = async () => (await maintainer.exec(`lore history ${path}`)).stdout.split('\n').filter((l) => l.trim()).length;
+    const entries = await history();
+    await retireNote(maintainer, path, { supersededBy: '/standards/decisions/ADR-002-paygate-v2-adapter.md', reason: 'test' });
+    expect(await history()).toBe(entries + 1);
+    expect((await maintainer.exec(`lore meta ${path}`)).stdout).toContain('"status":"superseded"');
+    const after = await driftReport(maintainer);
+    expect(after.findings.filter((f) => f.path === path).map((f) => f.kind)).toEqual(['retired']);
+    await maintainer.exec(`rm ${path}`);
+    await maintainer.close();
   });
 
   it('captures knowledge through the harness into the inbox, then a maintainer promotes it', async () => {

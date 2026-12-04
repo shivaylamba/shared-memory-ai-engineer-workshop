@@ -26,6 +26,11 @@ export interface ProviderDefinition {
   /** Other environment variables this provider needs (e.g. a base URL). */
   requiredEnv: string[];
   docsUrl: string;
+  /**
+   * Sampling temperature the harness sends, when the provider's own default does not suit agent
+   * work (some open-weight models fall into repetition loops under greedy decoding).
+   */
+  defaultTemperature?: number;
   createModel(modelId: string, settings: ProviderSettings): LanguageModel;
 }
 

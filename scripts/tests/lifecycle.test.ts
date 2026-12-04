@@ -1,0 +1,98 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { deprecatedSymbols, driftReport, retireNote, setFrontmatter, supersededBy } from '../lib/lifecycle.ts';
+import { unifiedDiff } from '../lib/review.ts';
+import { fakeLore } from './fake-lore.ts';
+
+const ROOT = join(import.meta.dirname, '..', '..');
+const read = (path: string) => readFileSync(join(ROOT, path), 'utf8');
+const ADR_002 = '/standards/decisions/ADR-002-paygate-v2-adapter.md';
+const STALE = '/knowledge/decisions/payment-provider.md';
+
+function knowledgeBase(extra: Record<string, string> = {}) {
+  return fakeLore({
+    [ADR_002]: read('openlore/seed-knowledge/standards/decisions/ADR-002-paygate-v2-adapter.md'),
+    ...extra,
+  });
+}
+
+describe('memory lifecycle (Exercise 04)', () => {
+  it('reads @deprecated exports from the application code', () => {
+    const names = deprecatedSymbols().map((s) => s.name);
+    expect(names).toContain('LegacyPayGateAdapter');
+    expect(names).toContain('paiseToRupees');
+  });
+
+  it('parses "Supersedes:" lines in decision records', () => {
+    const map = supersededBy([{ path: ADR_002, content: read('openlore/seed-knowledge/standards/decisions/ADR-002-paygate-v2-adapter.md') }]);
+    expect(map.get('docs/runbooks/refunds-manual-2023.md')).toBe(ADR_002);
+  });
+
+  it('flags the stale note four ways and the corrected note not at all', async () => {
+    const stale = await driftReport(knowledgeBase({ [STALE]: read('openlore/stale-demo/payment-provider.stale.md') }).client, { now: new Date('2026-12-09') });
+    const kinds = stale.findings.filter((f) => f.path === STALE).map((f) => f.kind).sort();
+    expect(kinds).toEqual(['conflict', 'deprecated-symbol', 'old-verification', 'superseded-source']);
+
+    const corrected = await driftReport(knowledgeBase({ [STALE]: read('openlore/stale-demo/payment-provider.corrected.md') }).client, { now: new Date('2026-12-09') });
+    expect(corrected.findings.filter((f) => f.level === 'error')).toEqual([]);
+  });
+
+  it('does not treat a cited symbol in the Source section, or a warned-about one, as a recommendation', async () => {
+    const note = [
+      '---',
+      'title: Money',
+      'status: current',
+      'category: architecture',
+      'source: [src/utils/money.ts]',
+      'verified_at: 2026-12-04',
+      'tags: [money]',
+      '---',
+      '# Money',
+      '',
+      '## Decision',
+      'Amounts are integer paise. Only legacy v1 reports use rupees',
+      '(`paiseToRupees`, deprecated). Never convert in domain code.',
+      '',
+      '## Source',
+      '- src/utils/money.ts (`paiseToRupees`)',
+    ].join('\n');
+    const report = await driftReport(knowledgeBase({ '/knowledge/architecture/money.md': note }).client, { now: new Date('2026-12-09') });
+    expect(report.findings).toEqual([]);
+  });
+
+  it('retires a note in one write and keeps the rest of it', async () => {
+    const lore = knowledgeBase({ [STALE]: read('openlore/stale-demo/payment-provider.stale.md') });
+    await retireNote(lore.client, STALE, { supersededBy: ADR_002, reason: "recommends the 'v1' adapter", by: 'maintainer' });
+    expect(lore.commands.filter((c) => c.startsWith('cat <<'))).toHaveLength(1);
+    const after = lore.files.get(STALE)!;
+    expect(after).toContain('status: superseded');
+    expect(after).toContain(`superseded_by: ${ADR_002}`);
+    expect(after).toContain('retired_by: maintainer');
+    expect(after).toContain('## Decision');
+    const report = await driftReport(lore.client, { now: new Date('2026-12-09') });
+    expect(report.findings.map((f) => f.kind)).toEqual(['retired']);
+  });
+
+  it('refuses to retire anything outside /knowledge', async () => {
+    const lore = knowledgeBase();
+    await expect(retireNote(lore.client, ADR_002)).rejects.toThrow('/knowledge');
+    await expect(retireNote(lore.client, '/knowledge/../standards/x.md')).rejects.toThrow();
+  });
+
+  it('sets frontmatter fields in place, adds new ones and quotes unsafe values', () => {
+    const before = '---\ntitle: A\nstatus: current\n---\n# Body\n';
+    const after = setFrontmatter(before, { status: 'superseded', retired_reason: 'see: ADR-002 #2' });
+    expect(after).toBe('---\ntitle: A\nstatus: superseded\nretired_reason: "see: ADR-002 #2"\n---\n# Body\n');
+    expect(() => setFrontmatter('# no frontmatter', { a: 'b' })).toThrow();
+  });
+});
+
+describe('review diff', () => {
+  it('shows only the changed hunks, removals before additions', () => {
+    const a = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
+    const b = ['one', 'two', 'three', 'FOUR', 'five', 'six', 'seven', 'eight', 'nine'];
+    expect(unifiedDiff(a, b, ['old', 'new'], 1)).toBe(['--- old', '+++ new', '@@ -3,3 +3,3 @@', ' three', '-four', '+FOUR', ' five', '@@ -8,1 +8,2 @@', ' eight', '+nine'].join('\n'));
+    expect(unifiedDiff(a, a, ['old', 'new'])).toBe('');
+  });
+});

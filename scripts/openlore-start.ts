@@ -19,12 +19,15 @@ try {
     `PID         ${pid}`,
     `MCP         ${localEndpoint()}/mcp   (token required)`,
     `Served      ${OPENLORE_SERVED}`,
-    `Docsets     /knowledge (approved, read-only for agents)   /proposals/inbox (review inbox)`,
+    `Docsets     /standards (architecture, ADRs)   /knowledge (reviewed notes)`,
+    `            /proposals/inbox (review inbox)   /teams/payments (private to the payments team)`,
+    `Dashboard   ${localEndpoint()}/dashboard/   (sign in with a passkey: ${command('npm run lore:ui')})`,
     `Log         ${OPENLORE_LOG}`,
     '',
     `Note: OpenLore ${LOCK.version} listens on all interfaces (port ${http}); every HTTP call needs a token.`,
     '',
-    `Try it      ${command('npm run lore -- "ls -R /knowledge"')}`,
+    `Checkpoint  ${command('npm run lore:ui')} opens the OpenLore dashboard; keep it open for the session.`,
+    `Try it      ${command('npm run lore -- "ls /standards /knowledge"')}`,
     `Stop        ${command('npm run lore:stop')}`,
   ]);
 } catch (error) {

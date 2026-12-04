@@ -57,7 +57,7 @@ async function askForNebiusKey(): Promise<void> {
     return;
   }
   if (!interactive()) {
-    console.log(c.yellow('  ! NEBIUS_API_KEY is not set. Add it to .env (the workshop hands out keys at the door).'));
+    console.log(c.yellow('  ! NEBIUS_API_KEY is not set. Add it to .env (create one at https://tokenfactory.nebius.com/).'));
     return;
   }
   console.log(c.dim(`\nUse the key from the workshop handout, or your own from ${PROVIDERS.nebius.docsUrl}`));

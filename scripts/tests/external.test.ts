@@ -44,10 +44,24 @@ describe('OpenLore policy', () => {
     expect(policy.docsets.proposals!.access.allow).toEqual({ contributor: 'publish', maintainer: 'rw' });
     expect(policy.docsets.proposals!.access.allow.reader).toBeUndefined();
     const names = policy.identities.map((i) => i.name);
-    for (const agent of ['harness', 'antigravity', 'claude-code', 'codex', 'generic', 'partner']) {
+    for (const agent of ['opencode', 'harness', 'antigravity', 'claude-code', 'codex', 'generic', 'partner']) {
       expect(names).toContain(`${agent}-capture`);
       expect(names).toContain(`${agent}-reader`);
     }
+  });
+
+  it('keeps standards maintainer-owned and team notes private to the team', () => {
+    const policy = buildLoreJson() as { docsets: Record<string, { paths: string[]; access: { allow: Record<string, string> } }>; identities: { name: string; roles: string[] }[] };
+    expect(policy.docsets.standards!.access.allow).toEqual({ reader: 'ro', contributor: 'ro', maintainer: 'rw' });
+    expect(policy.docsets['teams-payments']!.paths).toEqual(['/teams/payments']);
+    expect(policy.docsets['teams-payments']!.access.allow).toEqual({ 'payments-team': 'rw', 'payments-reader': 'ro' });
+    const roles = Object.fromEntries(policy.identities.map((i) => [i.name, i.roles]));
+    expect(roles['payments-dev']).toEqual(expect.arrayContaining(['payments-team']));
+    expect(roles['opencode-payments']).toEqual(expect.arrayContaining(['reader', 'payments-reader']));
+    expect(roles['opencode-payments']).not.toContain('contributor');
+    expect(roles.maintainer).not.toContain('payments-team');
+    // No agent identity can write approved knowledge or standards.
+    for (const [name, r] of Object.entries(roles)) if (name !== 'maintainer') expect(r).not.toContain('maintainer');
   });
 });
 

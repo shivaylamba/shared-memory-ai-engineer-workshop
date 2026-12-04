@@ -1,0 +1,127 @@
+===================================================================
+--- a/src/app.ts
++++ b/src/app.ts
+@@ -35,7 +35,7 @@
+   const provider = createPaymentProvider(gateway);
+ 
+   const payments = new PaymentService({ orders, provider, idempotency, ledger, clock });
+-  const refunds = new RefundService({ orders, idempotency, ledger, clock });
++  const refunds = new RefundService({ orders, provider, idempotency, ledger, clock });
+ 
+   const router = new Router();
+   router.use(errorHandler);
+
+===================================================================
+--- a/src/refunds/refund-routes.ts
++++ b/src/refunds/refund-routes.ts
+@@ -1,3 +1,6 @@
++import { requireJsonObject } from '../middleware/json-body.ts';
++import { parseIdempotencyKey } from '../utils/idempotency.ts';
++import { parsePositivePaise } from '../utils/money.ts';
+ import type { Router } from '../utils/router.ts';
+ import type { RefundService } from './refund-service.ts';
+ 
+@@ -6,7 +9,11 @@
+ }
+ 
+ export function registerRefundRoutes(router: Router, deps: RefundRouteDeps): void {
+-  // TODO(workshop): register POST /api/orders/:orderId/refund (contract: /standards/architecture/api.md in OpenLore).
+-  void router;
+-  void deps;
++  router.post('/api/orders/:orderId/refund', async (request) => {
++    const body = requireJsonObject(request.body);
++    const amount = parsePositivePaise(body.amount);
++    const idempotencyKey = parseIdempotencyKey(body.idempotencyKey);
++    const result = await deps.refunds.refund({ orderId: request.params.orderId!, amount, idempotencyKey });
++    return { status: 201, body: result };
++  });
+ }
+
+===================================================================
+--- a/src/refunds/refund-service.ts
++++ b/src/refunds/refund-service.ts
+@@ -1,15 +1,19 @@
+-import type { IdempotencyStore } from '../utils/idempotency.ts';
++import { AppError } from '../utils/errors.ts';
++import { fingerprintOf, type IdempotencyStore } from '../utils/idempotency.ts';
+ import type { Paise } from '../utils/money.ts';
++import { withRetry } from '../utils/retry.ts';
++import { isRetryableProviderError, type PaymentProvider } from '../integrations/payment-provider.ts';
+ import type { OrderRepository } from '../orders/order-repository.ts';
+-import type { OrderView } from '../orders/order.ts';
++import { refundableAmountOf, toOrderView, type OrderView } from '../orders/order.ts';
++import { providerFailure } from '../payments/payment-service.ts';
+ import type { TransactionLedger } from '../payments/transaction-ledger.ts';
+ 
+ export interface RefundServiceDeps {
+   orders: OrderRepository;
++  provider: PaymentProvider;
+   idempotency: IdempotencyStore;
+   ledger: TransactionLedger;
+   clock: () => Date;
+-  // TODO(workshop): refunds also need access to the payment provider.
+ }
+ 
+ export interface RefundInput {
+@@ -45,9 +49,57 @@
+   }
+ 
+   async refund(input: RefundInput): Promise<RefundResult> {
+-    // TODO(workshop): implement the refund operation.
+-    void this.deps;
+-    void input;
+-    throw new Error('RefundService.refund is not implemented yet');
++    const { orders, provider, idempotency, ledger, clock } = this.deps;
++    const scope = `refund:${input.orderId}`;
++
++    return idempotency.run(scope, input.idempotencyKey, fingerprintOf({ orderId: input.orderId, amount: input.amount }), async () => {
++      const order = orders.get(input.orderId);
++      if (order.status !== 'paid' && order.status !== 'partially_refunded') {
++        throw new AppError('ORDER_NOT_REFUNDABLE', `Order ${order.id} has not been paid, so it cannot be refunded`, {
++          orderId: order.id,
++        });
++      }
++
++      const refundable = refundableAmountOf(order);
++      if (input.amount > refundable) {
++        throw new AppError('REFUND_EXCEEDS_REFUNDABLE', `Refund of ${input.amount} paise exceeds the refundable amount of ${refundable} paise`, {
++          orderId: order.id,
++          refundableAmount: refundable,
++        });
++      }
++
++      const refund = await withRetry(
++        () => provider.refund({ chargeId: order.chargeId!, amount: input.amount, reference: order.id, idempotencyKey: input.idempotencyKey }),
++        { attempts: 3, isRetryable: isRetryableProviderError },
++      ).catch((error: unknown) => {
++        throw providerFailure(error, order.id);
++      });
++
++      const now = clock().toISOString();
++      const newRefundedAmount = order.refundedAmount + refund.amount;
++      const status = newRefundedAmount >= order.amount ? 'refunded' : 'partially_refunded';
++      const saved = orders.save({ ...order, status, refundedAmount: newRefundedAmount, updatedAt: now });
++      const transaction = ledger.record({
++        orderId: order.id,
++        type: 'refund',
++        amount: refund.amount,
++        provider: provider.name,
++        providerReference: refund.providerRefundId,
++        idempotencyKey: input.idempotencyKey,
++        createdAt: now,
++      });
++      return {
++        refund: {
++          id: transaction.id,
++          orderId: order.id,
++          amount: refund.amount,
++          status: 'succeeded',
++          providerRefundId: refund.providerRefundId,
++          idempotencyKey: input.idempotencyKey,
++          createdAt: now,
++        },
++        order: toOrderView(saved),
++      };
++    });
+   }
+ }
